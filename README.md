@@ -1,6 +1,6 @@
 # CapGames
 
-Four phone games: **Capital**, **Captain**, **Captive** and **Capture**. Design docs are in `~/Downloads/AppConcepts`.
+Four phone games: **Capital**, **Captain**, **Captive** and **Capture**. Design docs are in [`docs/concepts/`](docs/concepts/).
 
 ## Layout
 

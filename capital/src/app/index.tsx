@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import Animated, { ZoomIn } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { dailySeed, goalForSeed, netWorth } from 'src/common/core/capital'
 import { Button, Card } from 'src/components/ui'
@@ -35,7 +36,9 @@ export default function Home() {
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.hero}>
-          <Text style={styles.logo}>💼</Text>
+          <Animated.View entering={ZoomIn.springify().damping(14)}>
+            <Image source={require('../../assets/logo.png')} style={styles.logo} accessibilityLabel="Capital logo" />
+          </Animated.View>
           <Text style={styles.title}>CAPITAL</Text>
           <Text style={styles.tagline}>Back bold startups. Outplay rival investors. Become a Zillionaire.</Text>
         </View>
@@ -106,7 +109,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 20, gap: 12 },
   hero: { alignItems: 'center', marginTop: 32, marginBottom: 24 },
-  logo: { fontSize: 64 },
+  logo: { width: 168, height: 168 },
   title: { color: colors.gold, fontSize: 44, fontWeight: '900', letterSpacing: 6, marginTop: 8 },
   tagline: { color: colors.muted, fontSize: 15, textAlign: 'center', marginTop: 8 },
   note: { color: colors.muted, fontSize: 12, textAlign: 'center' },
