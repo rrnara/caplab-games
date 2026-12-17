@@ -1,0 +1,14 @@
+{
+  "name": "cap-games",
+  "private": true,
+  "scripts": {
+    "test": "tsx --test 'common/**/*.test.ts'",
+    "typecheck": "tsc -p common/tsconfig.json",
+    "sim:capital": "tsx common/scripts/capital-sim.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.1",
+    "tsx": "^4.21.0",
+    "typescript": "~6.0.3"
+  }
+}

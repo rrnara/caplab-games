@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "caplab-staging",
+    "staging": "caplab-staging"
+  }
+}

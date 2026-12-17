@@ -1,0 +1,8 @@
+node_modules/
+.firebase/
+functions/lib/
+*.log
+.DS_Store
+.env.local
+.vscode/
+.idea

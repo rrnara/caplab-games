@@ -1,0 +1,39 @@
+rules_version = '2';
+
+// Rules for the `capgames` named database (caplab owns `(default)`).
+// All game-state writes go through Cloud Functions (Admin SDK bypasses rules).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isParticipant(gameId) {
+      return signedIn() && request.auth.uid in get(/databases/$(database)/documents/games/$(gameId)).data.playerIds;
+    }
+
+    // PUBLIC game state: readable by participants, never writable by clients.
+    match /games/{gameId} {
+      allow read: if isParticipant(gameId);
+      allow write: if false;
+
+      // PRIVATE per-player state (hands, hidden garrisons, fugitive, cargo).
+      match /players/{userId} {
+        allow read: if signedIn() && request.auth.uid == userId;
+        allow write: if false;
+      }
+
+      // Presence mirror (written by function from RTDB).
+      match /presence/{userId} {
+        allow read: if isParticipant(gameId);
+        allow write: if false;
+      }
+
+      // SERVER-ONLY (deck order, etc.).
+      match /serverOnly/{doc} {
+        allow read, write: if false;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
