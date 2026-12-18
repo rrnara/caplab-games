@@ -1,5 +1,5 @@
 import { createRng, deriveSeed, pick, pickWeighted, rollDie, seedFromString, shuffle, type Rng } from '../rng'
-import { CONTRACT_CARDS, CRIME_CARDS, DEFAULT_SETTINGS, HEADLINES, INCOME_CARDS, TAX_CARDS, TUNING } from './config'
+import { boardById, CONTRACT_CARDS, CRIME_CARDS, DEFAULT_SETTINGS, HEADLINES, INCOME_CARDS, TAX_CARDS, TUNING } from './config'
 import { COMPANIES, FLAVOR, NO_COMPANY_TEXT, SECTORS, type FlavorEvent } from './content'
 import type {
   Action,
@@ -30,6 +30,8 @@ export interface NewGameOptions {
   /** Omit for a random game. Daily Challenge: use dailySeed(). */
   seed?: number
   settings?: Partial<Settings>
+  /** Board layout id (BOARDS). Default: classic. */
+  board?: string
 }
 
 /** Same seed for everyone on a given UTC date — no server needed. */
@@ -39,7 +41,8 @@ export function dailySeed(date = new Date()): number {
 
 export function createGame(opts: NewGameOptions): GameState {
   if (opts.players.length < 1 || opts.players.length > 4) throw new Error('Capital supports 1–4 players')
-  const settings: Settings = { ...DEFAULT_SETTINGS, ...opts.settings }
+  const board = boardById(opts.board)
+  const settings: Settings = { ...DEFAULT_SETTINGS, ...board.settings, boardId: board.id, ...opts.settings }
   const seed = (opts.seed ?? Math.floor(Math.random() * 2 ** 32)) >>> 0
   const setup = createRng(deriveSeed(seed, 'setup'))
 

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { chooseBotAction } from './bot'
+import { BOARDS } from './config'
 import { reactionFor } from './reactions'
 import {
   actingPlayer,
@@ -33,9 +34,29 @@ test('board has START plus configured squares', () => {
   assert.equal(s.board.filter((k) => k === 'crime').length, 3)
 })
 
+test('every board layout has START plus its squares, and bots can finish a game on it', () => {
+  for (const b of BOARDS) {
+    const s = createGame({ players: ['A', 'B', 'C'], seed: 3, board: b.id })
+    assert.equal(s.settings.boardId, b.id)
+    const total = Object.values(s.settings.squares).reduce((n, c) => n + c, 0)
+    assert.equal(s.board.length, total + 1, b.id)
+    for (const [kind, count] of Object.entries(s.settings.squares)) assert.equal(s.board.filter((k) => k === kind).length, count, `${b.id} ${kind}`)
+    const end = play(s, (st) => chooseBotAction(st), 20000)
+    assert.equal(end.phase.kind, 'gameOver', b.id)
+  }
+})
+
+test('bots never stall: borrowing and repaying stop looping on short-lap boards', () => {
+  // Grand Tour seeds 7 and 12 once looped borrow → repay forever.
+  for (const seed of [7, 12]) {
+    const s = createGame({ players: [{ name: 'T', persona: 'tiger' }, { name: 'E', persona: 'eagle' }, { name: 'B', persona: 'bear' }], seed, board: 'grand' })
+    assert.equal(play(s, (st) => chooseBotAction(st), 20000).phase.kind, 'gameOver', `seed ${seed}`)
+  }
+})
+
 test('square types are evenly spread with no same-type neighbours', () => {
   for (let seed = 0; seed < 500; seed++) {
-    const { board } = createGame({ players: ['A'], seed })
+    const { board } = createGame({ players: ['A'], seed, board: BOARDS[seed % BOARDS.length].id })
     const ring = board.slice(1)
     for (let i = 1; i < ring.length; i++) assert.notEqual(ring[i], ring[i - 1], `seed ${seed} at ${i}`)
     for (const kind of ['startup', 'income', 'tax', 'crime', 'exchange'] as const) {

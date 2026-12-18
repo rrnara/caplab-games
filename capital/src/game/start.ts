@@ -1,6 +1,6 @@
-import { actingPlayer, createGame, dailySeed, goalForSeed, PERSONA_IDS, type GameState, type PersonaId, type PlayerSetup } from 'src/common/core/capital'
+import { actingPlayer, BOARDS, boardById, createGame, dailySeed, goalForSeed, PERSONA_IDS, type GameState, type PersonaId, type PlayerSetup } from 'src/common/core/capital'
 import { createRng, shuffle } from 'src/common/core/rng'
-import { saveGame, todayKey, type SavedGame } from './storage'
+import { loadPrefs, saveGame, todayKey, type SavedGame } from './storage'
 
 /** Every game has at least this many players; computer rivals fill the empty seats. */
 export const MIN_PLAYERS = 3
@@ -30,12 +30,20 @@ function withRivals(humans: string[], seed: number): PlayerSetup[] {
 
 const randomSeed = () => Math.floor(Math.random() * 2 ** 32)
 
+/** Daily: the board rotates with the date. Otherwise the player's pick, or a random one. */
+async function boardFor(seed: number, daily: boolean): Promise<string> {
+  const pref = (await loadPrefs()).boardLayout
+  return daily || pref === 'random' ? BOARDS[(seed >>> 3) % BOARDS.length].id : boardById(pref).id
+}
+
+export const boardOf = (game: GameState) => boardById(game.settings.boardId)
+
 export async function startGame(start: StartKind): Promise<SavedGame> {
   let saved: SavedGame
   switch (start.kind) {
     case 'solo': {
       const seed = randomSeed()
-      saved = { game: createGame({ players: withRivals(['You'], seed), seed }), dailyDate: null }
+      saved = { game: createGame({ players: withRivals(['You'], seed), seed, board: await boardFor(seed, false) }), dailyDate: null }
       break
     }
     case 'daily': {
@@ -43,7 +51,7 @@ export async function startGame(start: StartKind): Promise<SavedGame> {
       const date = new Date()
       const seed = dailySeed(date)
       saved = {
-        game: createGame({ players: withRivals(['You'], seed), mode: 'daily', seed }),
+        game: createGame({ players: withRivals(['You'], seed), mode: 'daily', seed, board: await boardFor(seed, true) }),
         dailyDate: todayKey(date),
         goalId: goalForSeed(seed).id,
       }
@@ -52,12 +60,12 @@ export async function startGame(start: StartKind): Promise<SavedGame> {
     case 'ladder': {
       const seed = randomSeed()
       const rung = LADDER[start.rung]
-      saved = { game: createGame({ players: ['You', ...rung.rivals.map(named)], seed }), dailyDate: null, ladderRung: start.rung }
+      saved = { game: createGame({ players: ['You', ...rung.rivals.map(named)], seed, board: await boardFor(seed, false) }), dailyDate: null, ladderRung: start.rung }
       break
     }
     case 'passAndPlay': {
       const seed = randomSeed()
-      saved = { game: createGame({ players: withRivals(start.names, seed), seed }), dailyDate: null }
+      saved = { game: createGame({ players: withRivals(start.names, seed), seed, board: await boardFor(seed, false) }), dailyDate: null }
       break
     }
   }

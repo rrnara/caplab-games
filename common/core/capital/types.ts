@@ -113,6 +113,8 @@ export interface Settings {
   diceCount: number
   /** Squares besides START. */
   squares: Record<Exclude<SquareKind, 'start'>, number>
+  /** Which layout (BOARDS) these settings came from. Older saves have none: classic. */
+  boardId?: string
 }
 
 export type GameOverReason = 'lapCap' | 'zillionaire' | 'bankrupt'

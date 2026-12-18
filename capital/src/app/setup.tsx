@@ -2,6 +2,7 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { BoardPicker } from 'src/components/BoardPicker'
 import { Button } from 'src/components/ui'
 import { MIN_PLAYERS, startGame } from 'src/game/start'
 import { colors, playerColors } from 'src/theme'
@@ -52,6 +53,7 @@ export default function Setup() {
           <Text style={styles.sub}>+ {MIN_PLAYERS - count} computer rival{MIN_PLAYERS - count > 1 ? 's' : ''} will join the table.</Text>
         ) : null}
 
+        <BoardPicker />
         <Button big label="Start game" onPress={start} style={{ marginTop: 12 }} />
         <Button label="Back" color={colors.panelHi} onPress={() => router.back()} />
       </ScrollView>

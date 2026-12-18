@@ -20,6 +20,14 @@ No backend is required. All game state, card decks, and RNG run on-device. This 
 - Each square is tagged with one of 4 colors: **Income**, **Tax/Fine**, **Crime**, **Startup Company**.
 - Suggested distribution across 20 squares: 6 Startup, 6 Income, 5 Tax/Fine, 3 Crime — skewed toward building over punishing, with Crime deliberately rare so it stays a swingy, memorable event rather than background noise.
 - One square is START/Lap marker, where lap-completion bonuses are resolved.
+- **Board layouts:** four to choose from, or "Surprise me" for a random one. The Daily Challenge rotates the board by date. Squares of each type are spread evenly around the ring with no two alike side by side. Each board's Zillionaire target is tuned so about 1 game in 7 ends early.
+
+  | Board | Squares (incl. START) | Mix (Startup / Income / Tax / Crime / Exchange) | Laps | Zillionaire at |
+  |---|---|---|---|---|
+  | Classic | 22 | 6 / 6 / 4 / 3 / 2 | 5 | $8,000 |
+  | Express | 16 | 4 / 4 / 3 / 2 / 2 | 5 | $6,500 |
+  | Wild Market | 24 | 6 / 5 / 3 / 5 / 4 | 5 | $6,500 |
+  | Grand Tour | 30 | 8 / 8 / 6 / 4 / 3 | 4 | $7,000 |
 - Movement: roll a single die (or two, if you want higher movement variance) and advance clockwise; passing/landing on START triggers the lap bonus.
 
 ## 4. Starting Conditions

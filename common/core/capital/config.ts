@@ -8,6 +8,42 @@ export const DEFAULT_SETTINGS: Settings = {
   squares: { startup: 6, income: 6, tax: 4, crime: 3, exchange: 2 },
 }
 
+/** Board layouts: how many of each square, and how long a game runs. */
+export interface BoardDef {
+  id: string
+  name: string
+  emoji: string
+  blurb: string
+  settings: Partial<Settings>
+}
+
+export const BOARDS: BoardDef[] = [
+  { id: 'classic', name: 'Classic', emoji: '🎯', blurb: '22 squares · 5 laps · Zillionaire at $8k', settings: {} },
+  {
+    id: 'express',
+    name: 'Express',
+    emoji: '⚡',
+    blurb: '16 squares · 5 quick laps · Zillionaire at $6.5k',
+    settings: { zillionaireNetWorth: 6500, squares: { startup: 4, income: 4, tax: 3, crime: 2, exchange: 2 } },
+  },
+  {
+    id: 'wild',
+    name: 'Wild Market',
+    emoji: '🎢',
+    blurb: '24 squares · more Crime and Exchange · big swings · Zillionaire at $6.5k',
+    settings: { zillionaireNetWorth: 6500, squares: { startup: 6, income: 5, tax: 3, crime: 5, exchange: 4 } },
+  },
+  {
+    id: 'grand',
+    name: 'Grand Tour',
+    emoji: '🏛️',
+    blurb: '30 squares · 4 long laps · more startups · Zillionaire at $7k',
+    settings: { lapCap: 4, zillionaireNetWorth: 7000, squares: { startup: 8, income: 8, tax: 6, crime: 4, exchange: 3 } },
+  },
+]
+
+export const boardById = (id: string | undefined) => BOARDS.find((b) => b.id === id) ?? BOARDS[0]
+
 type ByLevel = Record<Level, number>
 
 /** All balance numbers in one place. Tune with the simulator. */

@@ -12,9 +12,11 @@ export interface Prefs {
   speed: Speed
   /** Board color theme; more unlock by climbing the rival ladder. */
   boardTheme: string
+  /** Board layout for new games: a BOARDS id, or 'random'. */
+  boardLayout: string
 }
 
-const DEFAULT_PREFS: Prefs = { speed: 'normal', boardTheme: 'classic' }
+const DEFAULT_PREFS: Prefs = { speed: 'normal', boardTheme: 'classic', boardLayout: 'random' }
 
 export async function loadPrefs(): Promise<Prefs> {
   const raw = await AsyncStorage.getItem(PREFS_KEY)

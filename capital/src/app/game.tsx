@@ -14,7 +14,7 @@ import { CompanySheet } from 'src/components/CompanySheet'
 import { PitchScreen } from 'src/components/PitchScreen'
 import { QuarterReport } from 'src/components/QuarterReport'
 import { Portfolio } from 'src/components/Portfolio'
-import { humans, replayKind, startGame, viewer } from 'src/game/start'
+import { humans, replayKind, startGame, viewer, boardOf } from 'src/game/start'
 import { loadGame, type SavedGame } from 'src/game/storage'
 import { useCapitalGame } from 'src/game/useCapitalGame'
 import { BOARD_THEMES, colors, displayName, playerColors, squareStyle } from 'src/theme'
@@ -85,7 +85,9 @@ function GameView({ saved, onPlayAgain }: { saved: SavedGame; onPlayAgain: () =>
         <Pressable onPress={() => router.back()} hitSlop={12}>
           <Text style={styles.headerLink}>‹ Home</Text>
         </Pressable>
-        <Text style={styles.headerTitle}>{game.mode === 'daily' ? `Daily · ${saved.dailyDate}` : 'Capital'}</Text>
+        <Text style={styles.headerTitle}>
+          {boardOf(game).emoji} {game.mode === 'daily' ? `Daily · ${saved.dailyDate}` : boardOf(game).name}
+        </Text>
         <Pressable onPress={() => setPortfolioOf(me.id)} hitSlop={12}>
           <Text style={styles.headerLink}>
             💼 {me.holdings.length + stakesOf(game, me).length} 📜 {me.contracts.length}

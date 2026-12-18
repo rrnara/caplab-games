@@ -1,7 +1,7 @@
 export * from './types'
 export * from './engine'
 export { chooseBotAction } from './bot'
-export { DEFAULT_SETTINGS, TUNING } from './config'
+export { BOARDS, boardById, DEFAULT_SETTINGS, TUNING, type BoardDef } from './config'
 export { COMPANIES, pitchFor, SECTORS } from './content'
 export { PERSONAS, PERSONA_IDS, type Persona, type PersonaId } from '../personas'
 export { reactionFor, type Reaction } from './reactions'

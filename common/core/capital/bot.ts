@@ -4,7 +4,7 @@
 
 import { PERSONAS, type Traits } from '../personas'
 import { createRng, deriveSeed, type Rng } from '../rng'
-import { TUNING } from './config'
+import { DEFAULT_SETTINGS, TUNING } from './config'
 import {
   actingPlayer,
   buyoutPrice,
@@ -30,9 +30,10 @@ import {
 import type { Action, Company, GameState, Holding, Player } from './types'
 
 // Rough per-lap landing rates on the default board (6 rolls/lap × share of squares).
-const INCOME_LANDINGS_PER_LAP = 1.7
-const TAX_LANDINGS_PER_LAP = 1.4
-const CRIME_LANDINGS_PER_LAP = 0.85
+// Measured on the classic board; other boards scale by how many of each square they have.
+const LANDINGS_PER_LAP_CLASSIC = { income: 1.7, tax: 1.4, crime: 0.85 }
+const landings = (s: GameState, kind: 'income' | 'tax' | 'crime') =>
+  (LANDINGS_PER_LAP_CLASSIC[kind] * s.settings.squares[kind]) / DEFAULT_SETTINGS.squares[kind]
 
 export function chooseBotAction(s: GameState): Action {
   const p = actingPlayer(s)
@@ -118,9 +119,9 @@ export function buyScore(s: GameState, p: Player, c: Company, traits: Traits, de
   const endValue = companyValue(c, remaining, base) * TUNING.riskDiscount[c.risk] * own
   const lapGain = deal.stake ? 0 : (TUNING.lapBonus.perCompany + TUNING.lapBonus.perGrowthPoint * c.growth) * remaining
   const income =
-    base * TUNING.incomeYield * (1 + (TUNING.growthRate[c.growth] * remaining) / 2) * INCOME_LANDINGS_PER_LAP * remaining * pickShare * own
-  const tax = c.price * TUNING.taxRate * TUNING.taxRiskMult[c.risk] * TAX_LANDINGS_PER_LAP * remaining * pickShare * own
-  const crime = c.price * TUNING.crimeRate * 1.2 * CRIME_LANDINGS_PER_LAP * remaining * pickShare * own * (c.risk / 2)
+    base * TUNING.incomeYield * (1 + (TUNING.growthRate[c.growth] * remaining) / 2) * landings(s, 'income') * remaining * pickShare * own
+  const tax = c.price * TUNING.taxRate * TUNING.taxRiskMult[c.risk] * landings(s, 'tax') * remaining * pickShare * own
+  const crime = c.price * TUNING.crimeRate * 1.2 * landings(s, 'crime') * remaining * pickShare * own * (c.risk / 2)
   const roi = (endValue + lapGain + income - tax - crime - price) / price
 
   // Long-horizon thinkers value compounding; rushers want companies early.
@@ -156,7 +157,8 @@ function chooseBanking(s: GameState, p: Player, traits: Traits): Action | null {
   }
 
   const bold = traits.aggression * 0.6 + traits.riskTolerance * 0.4
-  if (bold > 0.7 && p.laps < 3 && p.debt === 0 && p.cash < 400 && loanRoom(s, p) >= TUNING.loanChunk) return { type: 'borrow' }
+  // Borrow only before the payback window above opens (same lap count as on the classic 5-lap board).
+  if (bold > 0.7 && p.laps < s.settings.lapCap - 2 && p.debt === 0 && p.cash < 400 && loanRoom(s, p) >= TUNING.loanChunk) return { type: 'borrow' }
   return null
 }
 
@@ -240,7 +242,7 @@ function chooseExchangeSale(s: GameState, p: Player, traits: Traits, rng: Rng): 
     const c = s.companies[o.holding.companyId]
     const keep =
       (companyValue(c, remaining, o.holding.value) * TUNING.riskDiscount[c.risk] +
-        o.holding.value * TUNING.incomeYield * INCOME_LANDINGS_PER_LAP * remaining / 3) * o.pct
+        o.holding.value * TUNING.incomeYield * landings(s, 'income') * remaining / 3) * o.pct
     consider(c.id, salePrice(s, o.holding, o.pct), keep - swing(o.holding) * o.pct)
   }
   return best ? { type: 'sell', companyId: (best as { companyId: string }).companyId } : null
@@ -260,7 +262,7 @@ function chooseIpo(s: GameState, p: Player, traits: Traits, rng: Rng): Action | 
     // Gain: repricing on the owner's share, plus the float sold at full price instead of its discounted worth.
     const gain = h.value * (mean * ownerShare(h) + float * (1 - TUNING.riskDiscount[c.risk]))
     // Cost: giving the public a share of future income, and exposure to the swing.
-    const incomeGiven = h.value * TUNING.incomeYield * INCOME_LANDINGS_PER_LAP * Math.max(0.5, s.settings.lapCap - p.laps) * float / Math.max(1, p.holdings.length)
+    const incomeGiven = h.value * TUNING.incomeYield * landings(s, 'income') * Math.max(0.5, s.settings.lapCap - p.laps) * float / Math.max(1, p.holdings.length)
     const risk = (1 - traits.riskTolerance) * spread * h.value * 1.2
     const score = (gain - incomeGiven - risk) / h.value + noise(rng, 0.05)
     if (score > 0.06 && (!best || score > best.score)) best = { companyId: h.companyId, score }
@@ -289,9 +291,9 @@ function keepValue(s: GameState, p: Player, h: Holding): number {
   const pickShare = 1 / p.holdings.length
   const endValue = companyValue(c, remaining, h.value) * TUNING.riskDiscount[c.risk] * share
   const lapGain = (TUNING.lapBonus.perCompany + TUNING.lapBonus.perGrowthPoint * c.growth) * remaining
-  const income = h.value * TUNING.incomeYield * INCOME_LANDINGS_PER_LAP * remaining * pickShare * share
+  const income = h.value * TUNING.incomeYield * landings(s, 'income') * remaining * pickShare * share
   const costs =
-    c.price * (TUNING.taxRate * TAX_LANDINGS_PER_LAP + TUNING.crimeRate * CRIME_LANDINGS_PER_LAP * (c.risk / 2)) * remaining * pickShare * share
+    c.price * (TUNING.taxRate * landings(s, 'tax') + TUNING.crimeRate * landings(s, 'crime') * (c.risk / 2)) * remaining * pickShare * share
   return endValue + lapGain + income - costs
 }
 

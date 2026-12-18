@@ -4,6 +4,7 @@ import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import Animated, { ZoomIn } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { dailySeed, goalForSeed, netWorth } from 'src/common/core/capital'
+import { BoardPicker } from 'src/components/BoardPicker'
 import { Button, Card } from 'src/components/ui'
 import { humans, LADDER, startGame, viewer } from 'src/game/start'
 import { loadGame, loadStats, todayKey, type SavedGame, type Stats } from 'src/game/storage'
@@ -54,6 +55,7 @@ export default function Home() {
           />
         ) : null}
 
+        <BoardPicker />
         <Button
           big
           label="New game"
