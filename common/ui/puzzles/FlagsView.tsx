@@ -127,9 +127,30 @@ const TICKERS: { sym: string; bg: string; fg: string; arrow: string }[] = [
   { sym: 'APEX', bg: '#151515', fg: '#FFD25A', arrow: '▲' },
 ]
 
+/** Plain colour tiles for the 'colors' skin, each with its own shape. */
+const COLOR_TILES: { bg: string; shape: string }[] = [
+  { bg: '#E53935', shape: '●' },
+  { bg: '#1E5BD8', shape: '■' },
+  { bg: '#E0A800', shape: '▲' },
+  { bg: '#2E9E4F', shape: '◆' },
+  { bg: '#6A3FD1', shape: '★' },
+  { bg: '#FF8A00', shape: '✚' },
+  { bg: '#18B7A8', shape: '♥' },
+  { bg: '#555555', shape: '☾' },
+]
+
 /** One symbol of the sequence: a signal flag or a ticker, depending on the skin. */
 export function Flag({ id, size }: { id: number; size: number }) {
   const skin = useSkin()
+  if (skin.flags.style === 'colors') {
+    // Colour plus a shape, so it works without colour vision too.
+    const c = COLOR_TILES[id % COLOR_TILES.length]
+    return (
+      <View style={{ width: size, height: size * 0.72, borderRadius: 10, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: size * 0.34 }}>{c.shape}</Text>
+      </View>
+    )
+  }
   if (skin.flags.style === 'ticker') {
     const t = TICKERS[id % TICKERS.length]
     return (

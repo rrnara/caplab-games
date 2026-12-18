@@ -24,8 +24,8 @@ export interface PuzzleSkin {
   names: Record<PuzzleKind, { name: string; emoji: string; how: string }>
   fuse: { start: string; end: string; done: string; rope: string; lit: string; board: string; tile: string; tileBorder: string }
   reef: { mover: string; block: string; goal: string; water: string; blockCell: string; line: string }
-  /** 'flags': maritime signal flags. 'ticker': coloured stock tickers. */
-  flags: { style: 'flags' | 'ticker'; watch: string }
+  /** 'flags': maritime signal flags. 'ticker': coloured stock tickers. 'colors': colour tiles with shapes. */
+  flags: { style: 'flags' | 'ticker' | 'colors'; watch: string }
   gunner: { target: string; fire: string; sky: string; ground: string; sight: string; band: string; hit: string; miss: string; slow: string }
   pairs: { symbols: string[]; back: string; backColor: string; frontColor: string }
 }

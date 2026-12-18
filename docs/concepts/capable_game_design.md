@@ -110,6 +110,49 @@ Each Capability draws from a rotating pool of puzzle types. A few reuse the shar
 - Where a puzzle type is shared with another Cap game's engine (Switch It Off ↔ Light the Fuse's toggle-grid, Quick Maze ↔ Reef Run's pathfinding, Where Was It ↔ Spyglass Pairs' face-down grid), Capable should reuse `common/core/puzzles.ts`'s generator/grading logic with its own `PuzzleSkin`, the same pattern Captain/Capital/Capture already follow — new generators are only needed for the puzzle types with no existing counterpart.
 - React Native, consistent with the rest of the Cap portfolio.
 
+## 10a. As Built (v1)
+
+The first version is in `capable/`, with its rules in `common/core/capable/`.
+
+**Puzzles: 15 in all, 10 new plus the 5 shared ones.**
+
+| Capability | Built |
+|---|---|
+| 🔢 Numbers | Hit the Target, Gut Check |
+| 🔤 Words | Jumble Rush, One Odd Word |
+| 📚 Knowledge | Speed Round, Put It in Order |
+| 🧩 Logic | What's Next, Switch It Off, plus Light the Fuse and Reef Run as Connect the Path and Slide Home |
+| 👁️ Vision | Match the Turn, plus Gunner's Eye as Perfect Timing |
+| 🧠 Memory | Grid Recall, plus Signal Flags as Echo and Spyglass Pairs as Twin Tiles |
+
+The shared-mechanic notes in Section 10 were adjusted:
+- **Switch It Off** needed its own generator. Light the Fuse rotates tiles; it isn't a toggle grid.
+- **Reef Run and Spyglass Pairs** are used as they are.
+- **Signal Flags** is already "watch, then repeat", so Echo is Signal Flags with colour tiles.
+
+**Not built yet:**
+- Numbers: Chain Reaction, Fill the Square.
+- Words: Ladder Climb, Fill the Blank.
+- Knowledge: Name That, True or Myth.
+- Logic: Who Did It, True, False, or Neither.
+- Vision: Spot It, Shadow Match, Quick Maze.
+- Memory: Seen It?, Where Was It.
+
+**Modes:** Daily Climb (resumes if you leave midway), Capability Practice (3 puzzles), Quick Mix (5).
+
+**Progression:**
+- **XP:** 🌟 30, ✅ 20, 💢 5, ×1.25 per extra star.
+- **Levels:** going from level n to n+1 takes 40 + 5n XP up to level 10, then 100 + 10(n − 10). There's no level cap.
+- **Difficulty:** ★ up to level 2, ★★ up to level 6, ★★★ after that.
+- **Tiers:** 🥉 Bronze at level 5, 🥈 Silver at 10, 🥇 Gold at 20, 💎 Platinum at 35.
+- **Cross-Capability badges:** First Climb, All-Rounder, Polymath, On a Roll, Unstoppable, Sharp.
+
+**Streak:** one missed day per week is forgiven automatically.
+
+**Content:** a 12-category word bank drives both Words puzzles. Knowledge has about 70 questions and 12 ordered sets, all kept to stable facts.
+
+**Not yet:** notifications, an untimed accessibility mode, cloud sync and ads.
+
 ## 11. Open Questions / Next Steps
 
 - Exact XP curve per Capability level, and whether all six Capabilities share one curve or are tuned individually (Knowledge and Memory likely plateau differently than Numbers/Logic).

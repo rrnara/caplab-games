@@ -1,12 +1,13 @@
 # Puzzles
 
-Captain, Capital, and Capture share five short puzzles.
+Captain, Capital, Capture and Capable share five short puzzles.
 
 - **Captain:** every card played in a raid comes with a puzzle, and some sea events offer one as an optional challenge.
 - **Capital:** puzzles decide hostile takeovers and funding-round negotiations (see [In Capital](#in-capital)).
 - **Capture:** puzzles decide every attack on a garrisoned square or a Kingdom, via traps the defender sets in advance (see [In Capture](#in-capture)).
+- **Capable:** the five appear alongside ten puzzles of Capable's own (see [In Capable](#in-capable)).
 
-This page lists every puzzle: how it plays, how it is graded, how difficulty scales, and what its hint does. The sections below use Captain's names and rules; Capital and Capture play the same boards in their own skins.
+This page lists every puzzle: how it plays, how it is graded, how difficulty scales, and what its hint does. The sections below use Captain's names and rules; Capital, Capture and Capable play the same boards in their own skins.
 
 The code is shared:
 
@@ -184,6 +185,26 @@ Full design rationale, and the other options considered before landing on traps,
 | 🏔️ Avalanche pass | Mountain Pass |
 | 🏴 Bandit camp | Archer's Eye |
 | 🏚️ Haunted ruin | Armory |
+
+## In Capable
+
+Capable is a solo puzzle app (see [Capable](concepts/capable_game_design.md)). It uses the five shared puzzles under its own names, and adds ten of its own, defined in `common/core/capable/puzzles.ts` and shown with `capable/src/components/puzzles/`.
+
+| Capability | Puzzles |
+|---|---|
+| 🔢 Numbers | 🎯 Hit the Target, 🫧 Gut Check |
+| 🔤 Words | 🔀 Jumble Rush, 🙃 One Odd Word |
+| 📚 Knowledge | ⚡ Speed Round, 📶 Put It in Order |
+| 🧩 Logic | 🔮 What's Next, 💡 Switch It Off, 🔌 Connect the Path *(Light the Fuse)*, 🧊 Slide Home *(Reef Run)* |
+| 👁️ Vision | 🔄 Match the Turn, ⏱️ Perfect Timing *(Gunner's Eye)* |
+| 🧠 Memory | 🔳 Grid Recall, 🔁 Echo *(Signal Flags, as colour tiles)*, 🃏 Twin Tiles *(Spyglass Pairs)* |
+
+- **Hints** are free (up to 3), but any hint caps the puzzle at ✅ Solid.
+- **Grading:**
+  - Capable's own puzzles give 🌟 for no mistakes under the critical time.
+  - ✅ allows one mistake; Grid Recall, Put It in Order and Jumble Rush allow two.
+- **Difficulty** follows the Capability's level: ★ to level 2, ★★ to level 6, ★★★ after.
+- **Content:** Words and Knowledge draw on `common/core/capable/content.ts`: a word bank, quiz questions and ordered sets. Keep new facts stable and well established.
 
 ## Adding a puzzle
 
