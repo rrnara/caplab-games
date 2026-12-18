@@ -18,6 +18,14 @@ Captain is a trade-route racing and light naval-combat game. Players captain shi
 - Routes vary in length/risk: short direct routes, longer safer routes, and routes that pass near contested or resource-rich waters.
 - Players start at different ports, chosen to be reasonably spread out for fairness (mirrors the "equally spaced starting kingdoms" fairness goal from Capture).
 - Certain map cells/routes are marked as **Event Cells** — landing there or passing through triggers a card draw (challenge, prize, or free resources).
+- **Charts:** four maps to choose from, or "Surprise me" for a random one. The Daily voyage rotates the chart by date.
+
+  | Chart | Ports | Feel |
+  |---|---|---|
+  | Tidewell Hub | 8 | Ports around a busy central harbour; the original balance |
+  | Ring of Isles | 6 | A ring with rough short cuts across: close quarters and the most raids. Admiral target raised to 1,300 gold to keep early wins rare |
+  | Twin Gulfs | 9 | Two coasts joined by rough straits through a central market |
+  | The Archipelago | 10 | Many routes and long voyages |
 
 ## 4. Starting Conditions
 
@@ -84,6 +92,37 @@ Captain is a trade-route racing and light naval-combat game. Players captain shi
 - Card rarity tiers (common/rare/legendary) give a sense of progression and a reason to keep visiting stores beyond just cargo runs.
 - Raiding stays optional and risky both ways — a losing attacker still loses a card-play turn and takes some damage, so it's not a free action, keeping aggression a real strategic choice rather than a dominant strategy.
 - Consider a cooldown or exposure mechanic (e.g. a ship carrying cargo is flagged as a target) to keep raiding meaningful without making the game purely combat-focused.
+
+### 8.4 Puzzle Duels
+
+Every card played in a raid comes with a short puzzle. The card sets the base strength. The puzzle sets how well it is played.
+
+| Puzzle result | Effect on the card |
+|---|---|
+| Critical: solved fast (or, for flags, with no mistakes) | ×1.3 |
+| Solid: solved | ×1.0 |
+| Fumbled: failed or out of time | ×0.5 |
+
+- **Evasive Maneuver** works differently: a critical dodges everything, solid blocks its normal value, and a fumble blocks nothing.
+- **Order of play:** each exchange, the attacker picks a weapon and solves its puzzle, then the defender picks a shield and solves its puzzle. Neither side sees the other's card until the exchange resolves.
+- **Card use:** each owned card can be played once per raid. The basic Musket Shot and Brace are always available.
+- **Difficulty follows rarity:** common cards use ★ puzzles, rare cards ★★, legendary cards ★★★. A legendary card hits harder but is easier to fumble.
+- **Puzzle types:**
+
+  | Puzzle | How it plays | Cards |
+  |---|---|---|
+  | Light the Fuse | Rotate rope tiles to connect the fuse to the powder keg | Cannon Volley, Heavy Broadside |
+  | Reef Run | The ship slides until it hits a rock or the edge; reach the flag in the fewest moves | Ram, Evasive Maneuver |
+  | Signal Flags | Watch a flag sequence, then repeat it | Boarding Party, Brace |
+  | Gunner's Eye | Fire as a swinging sight crosses the target; three shots, graded by hits | Musket Shot, Fire Arrows, Return Fire |
+  | Spyglass Pairs | Turn over cards two at a time to find every matching pair; graded by wrong guesses | Reinforced Hull, Iron Plating |
+
+- **Hints:** a 💡 button on every puzzle, up to 3 per puzzle. Each costs 20 gold in a raid or sea challenge (paid even if the puzzle is then fumbled) and is free in practice. Fuse highlights the next wrong tile on the route and how many taps it needs; Reef lights the best next move; Flags glows the next flag; Pairs flashes one unfound pair; Gunner slows the sight for the current shot. Computer captains don't buy hints.
+- **Always solvable:** every board is built from a known solution (Fuse, Reef) or is a complete set by construction (Flags, Gunner, Pairs), and tests check this across many seeds.
+- **Fairness:** puzzles are generated from the game seed, so a daily voyage gives every player the same boards. For online play, a solution can be checked by replaying the moves.
+- **Computer captains:** they don't solve puzzles. They draw a result from odds set by difficulty and persona: careful, crafty personas crit more often and reckless ones fumble more.
+- **Sea challenges:** some Event Cells (Section 9) are optional puzzles. A good result wins gold, and a fumble can cost hull.
+- **Puzzle Practice:** a mode on the home screen for trying each puzzle at each difficulty with nothing at stake.
 
 ## 9. Event Cells
 

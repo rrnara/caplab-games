@@ -26,6 +26,7 @@ This repo reuses CapLab's staging project, `caplab-staging`. Two settings keep i
 ```sh
 npm install && npm test       # shared game logic tests (common/)
 npm run sim:capital           # Capital balance simulation
+npm run sim:captain           # Captain balance simulation (bot win rates, raids per game)
 cd functions && npm install && npm run build
 firebase emulators:start   # auth, functions, firestore, database
 ```
