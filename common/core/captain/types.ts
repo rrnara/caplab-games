@@ -1,10 +1,9 @@
+import type { GameGoal } from '../goal'
+import type { Difficulty, PuzzleKind, Quality } from '../puzzles'
+export type { Difficulty, PuzzleKind, Quality }
 import type { PersonaId } from '../personas'
 
 export type Tier = 'basic' | 'common' | 'rare' | 'legendary'
-export type PuzzleKind = 'fuse' | 'reef' | 'flags' | 'gunner' | 'pairs'
-export type Difficulty = 1 | 2 | 3
-/** How well a captain solved their puzzle: it scales the card they played. */
-export type Quality = 'crit' | 'ok' | 'miss'
 
 export interface Port {
   id: string
@@ -202,8 +201,10 @@ export interface GameEvent {
 
 export interface Settings {
   rounds: number
-  /** Gold that wins on the spot. */
-  admiralGold: number
+  /** Gold that wins on the spot. null: no early win (a fixed-length game). */
+  admiralGold: number | null
+  /** The goal chosen at the start. Older saves have none: classic, standard. */
+  goal?: GameGoal
 }
 
 export interface GameState {

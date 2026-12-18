@@ -84,6 +84,18 @@ Purchase price scales with Growth and Risk (high-growth/high-risk = expensive bu
 
 **Early win — Zillionaire:** If a player's net worth crosses a threshold (suggested: roughly the top 5–10% outcome achievable in ~5 laps of average play, tuned via playtesting rather than a flat multiple — so it stays a genuine "beat the odds" moment instead of the expected outcome) the game ends immediately with a distinct celebration screen and a tracked stat ("Zillionaire in 3 laps!").
 
+**Chosen goal.** Before a game, the player picks a goal (`common/core/goal.ts`, picker on the home screen). Daily and the rival ladder always uses Classic · Standard, so scores compare.
+
+- **Modes:**
+  - 🏁 **Classic:** a lap limit plus a rare early win.
+  - 💰 **Race:** first to the target wins. The lap limit is only a safety net, 3× the usual length.
+  - ⏱️ **Fixed length:** highest net worth after the limit. No early win.
+- **Lengths:** Short, Standard, Long, Epic scale the laps by ×0.6, ×1, ×1.5, ×2.2.
+- **Targets** are set per length from bot simulations (`npx tsx common/scripts/goal-bots.ts`), not scaled linearly, because wealth grows faster than linearly.
+  - Classic targets are about the leader's 90th-percentile peak: an early win in roughly 15–20% of games.
+  - Race targets are about the median peak, so a race lasts about as long as the matching length.
+- **Computer players** in a race plan for the usual length, always looking a couple of laps ahead.
+
 **Loss — Bankruptcy:** If cash goes negative and there are no companies left to liquidate, the game ends early with a "Bankrupt" screen showing final net worth (which will be low/negative) — gives poor decisions real stakes instead of just coasting to lap 5 regardless of play quality.
 
 ## 8. Scoring & Replay Hooks
@@ -139,6 +151,20 @@ This is the layer that makes the game feel alive rather than a spreadsheet with 
 - Pair each flavor line with a matching icon/emoji and a short punchy tone (mobile-casual, not corporate-dry) — this is a big part of what makes the same underlying math feel fresh draw after draw.
 - Store flavor text as a tagged pool per sector + event type, with `{Company}` as a template token, so writers can add new lines post-launch without touching game logic.
 - Consider rotating in rarer "big moment" lines (e.g. a jackpot-tier Income event, or a headline-grabbing Crime event) at low probability, to create memorable outlier moments worth sharing.
+
+## 9.6 Deal Puzzles: Hostile Takeovers & Negotiation
+
+Capital borrows Captain's puzzles for its most contested deals. The company's sector picks the puzzle, its risk sets the difficulty, and each result is graded critical, solid or fumbled. Hints cost $50 each.
+
+- **Hostile takeover:** an owner who refuses a buyout bid can be raided. Both players solve the same kind of puzzle, raider first.
+  - Raider two grades ahead: they buy the company at plain value.
+  - One grade ahead: a 25% stake.
+  - A tie: the raider pays 5% in legal fees.
+  - Owner ahead: the raider pays them a 10% break fee.
+  - A company that survives a raid is safe from bids until the next quarter.
+- **Negotiation:** in a funding round, the buyer can haggle instead of paying the asking price. Critical: 25% off. Solid: 10% off. Fumbled: the founders walk away.
+
+Full rules and the puzzle list: [Puzzles](../puzzles.md). Crime fines and lawsuits stay as dice rolls for now.
 
 ## 10. Monetization
 

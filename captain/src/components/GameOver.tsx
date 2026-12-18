@@ -16,7 +16,7 @@ export function GameOver({ game, stats, onAgain, onHome }: { game: GameState; st
     <Animated.View entering={FadeInDown.springify()} style={{ gap: 10 }}>
       <Card style={{ borderColor: won ? colors.gold : colors.border, borderWidth: 2 }}>
         <Text style={styles.big}>{won ? '🏆 You rule the trade winds!' : `🏁 ${winner ? displayName(winner) : 'Nobody'} wins`}</Text>
-        <Text style={styles.hint}>{ph.reason === 'admiral' ? `First to ${gold(game.settings.admiralGold)}: Admiral of the Fleet.` : 'The voyage is over. Richest fleet wins.'}</Text>
+        <Text style={styles.hint}>{ph.reason === 'admiral' ? `First to ${gold(game.settings.admiralGold ?? 0)}: Admiral of the Fleet.` : 'The voyage is over. Richest fleet wins.'}</Text>
         {ranked.map((p, i) => (
           <View key={p.id} style={styles.rank}>
             <Text style={[styles.rankName, { color: colorOf(game, p.id) }]}>

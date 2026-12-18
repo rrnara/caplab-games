@@ -2,8 +2,8 @@ import * as Haptics from 'expo-haptics'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming, ZoomIn } from 'react-native-reanimated'
-import { flagsQuality, gradeSolve, gunnerQuality, makePairs, pairsQuality, PUZZLE_NAMES, PUZZLE_TIMES, type Difficulty, type PuzzleKind, type Quality } from 'src/common/core/captain'
-import { colors } from 'src/theme'
+import { flagsQuality, gradeSolve, gunnerQuality, makePairs, pairsQuality, PUZZLE_TIMES, type Difficulty, type PuzzleKind, type Quality } from '../../core/puzzles'
+import { makeStyleHook, useSkin } from './skin'
 import { FlagsView } from './FlagsView'
 import { FuseView } from './FuseView'
 import { GunnerView } from './GunnerView'
@@ -40,7 +40,7 @@ interface Props {
   size: number
   /** What the result means here, e.g. "Cannon Volley ×1.3". */
   stakes?: string
-  /** Gold per hint; 0 is free (practice). */
+  /** Gold per hint; 0 is free. */
   hintCost?: number
   /** Most hints allowed (what the captain can afford). */
   hintBudget?: number
@@ -48,12 +48,15 @@ interface Props {
 }
 
 export const QUALITY_LABEL: Record<Quality, { text: string; color: string; emoji: string }> = {
-  crit: { text: 'CRITICAL!', color: colors.gold, emoji: '🌟' },
-  ok: { text: 'Solid', color: colors.good, emoji: '✅' },
-  miss: { text: 'Fumbled', color: colors.bad, emoji: '💢' },
+  crit: { text: 'CRITICAL!', color: '#FFD25A', emoji: '🌟' },
+  ok: { text: 'Solid', color: '#3DDC97', emoji: '✅' },
+  miss: { text: 'Fumbled', color: '#FF5C7A', emoji: '💢' },
 }
 
 export function PuzzleHost({ kind, difficulty, seed, size, stakes, hintCost = 0, hintBudget = 3, onDone }: Props) {
+  const skin = useSkin()
+  const colors = skin.colors
+  const styles = useStyles()
   const times = PUZZLE_TIMES[kind][difficulty]
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const [result, setResult] = useState<Quality | null>(null)
@@ -107,7 +110,7 @@ export function PuzzleHost({ kind, difficulty, seed, size, stakes, hintCost = 0,
     width: `${bar.value * 100}%`,
     backgroundColor: bar.value > 0.5 ? colors.good : bar.value > 0.2 ? colors.warn : colors.bad,
   }))
-  const info = PUZZLE_NAMES[kind]
+  const info = skin.names[kind]
   const critHint =
     kind === 'flags'
       ? 'No mistakes for a critical.'
@@ -144,10 +147,10 @@ export function PuzzleHost({ kind, difficulty, seed, size, stakes, hintCost = 0,
         <Animated.View style={[styles.bar, barStyle]} />
       </View>
       <View style={styles.hintRow}>
-        <Text style={styles.how}>{hints ? `💡 ${hints} hint${hints > 1 ? 's' : ''} used${hintCost ? ` · −${hints * hintCost}g` : ''}` : ' '}</Text>
+        <Text style={styles.how}>{hints ? `💡 ${hints} hint${hints > 1 ? 's' : ''} used${hintCost ? ` · −${skin.cost(hints * hintCost)}` : ''}` : ' '}</Text>
         <Pressable onPress={askHint} disabled={!canHint} style={[styles.hintBtn, !canHint && { opacity: 0.35 }]}>
           <Text style={styles.hintText}>
-            💡 Hint {hintCost ? `· ${hintCost}g` : '· free'}
+            💡 Hint {hintCost ? `· ${skin.cost(hintCost)}` : '· free'}
             {hintBudget - hints < 3 ? ` (${Math.max(0, hintBudget - hints)} left)` : ''}
           </Text>
         </Pressable>
@@ -175,29 +178,31 @@ export function PuzzleHost({ kind, difficulty, seed, size, stakes, hintCost = 0,
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyleHook((c) =>
+  StyleSheet.create({
   wrap: { gap: 6 },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { color: colors.text, fontSize: 18, fontWeight: '900' },
-  timer: { color: colors.gold, fontSize: 18, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  how: { color: colors.muted, fontSize: 13 },
-  track: { height: 8, borderRadius: 4, backgroundColor: colors.border, overflow: 'hidden', marginVertical: 6 },
+  title: { color: c.text, fontSize: 18, fontWeight: '900' },
+  timer: { color: c.gold, fontSize: 18, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  how: { color: c.muted, fontSize: 13 },
+  track: { height: 8, borderRadius: 4, backgroundColor: c.border, overflow: 'hidden', marginVertical: 6 },
   bar: { height: 8, borderRadius: 4 },
   hintRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  hintBtn: { backgroundColor: colors.panelHi, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7, borderWidth: 1, borderColor: colors.gold },
-  hintText: { color: colors.gold, fontSize: 13, fontWeight: '800' },
+  hintBtn: { backgroundColor: c.panelHi, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7, borderWidth: 1, borderColor: c.gold },
+  hintText: { color: c.gold, fontSize: 13, fontWeight: '800' },
   result: {
     position: 'absolute',
     top: '30%',
     alignSelf: 'center',
-    backgroundColor: '#071A2CE6',
+    backgroundColor: c.bg + 'E6',
     paddingHorizontal: 28,
     paddingVertical: 16,
     borderRadius: 20,
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: colors.border,
+    borderColor: c.border,
   },
   resultEmoji: { fontSize: 40 },
   resultText: { fontSize: 28, fontWeight: '900', marginTop: 4 },
-})
+}),
+)

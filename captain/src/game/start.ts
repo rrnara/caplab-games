@@ -33,11 +33,14 @@ export async function startGame(start: StartKind): Promise<SavedGame> {
   const rivalCount = start.kind === 'custom' ? start.rivals : 2
   const rivals = pickRivals(seed, rivalCount)
   // Daily: the chart rotates with the date. Otherwise the player's pick (or a random one).
-  const pref = (await loadPrefs()).map
+  const prefs = await loadPrefs()
+  const pref = prefs.map
   const mapId = start.kind === 'daily' || pref === 'random' ? MAPS[(seed >>> 3) % MAPS.length].id : mapById(pref).id
   const game = createGame({
     seed,
     mapId,
+    // Daily keeps the standard rules so everyone's scores compare.
+    goal: start.kind === 'daily' ? undefined : prefs.goal,
     players: [...humans.map((name) => ({ name })), ...rivals.map((id) => ({ name: RIVAL_NAMES[id], persona: id }))],
   })
   const saved: SavedGame = { game, dailyDate: start.kind === 'daily' ? date : undefined }

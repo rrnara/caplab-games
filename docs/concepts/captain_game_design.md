@@ -117,12 +117,12 @@ Every card played in a raid comes with a short puzzle. The card sets the base st
   | Gunner's Eye | Fire as a swinging sight crosses the target; three shots, graded by hits | Musket Shot, Fire Arrows, Return Fire |
   | Spyglass Pairs | Turn over cards two at a time to find every matching pair; graded by wrong guesses | Reinforced Hull, Iron Plating |
 
-- **Hints:** a 💡 button on every puzzle, up to 3 per puzzle. Each costs 20 gold in a raid or sea challenge (paid even if the puzzle is then fumbled) and is free in practice. Fuse highlights the next wrong tile on the route and how many taps it needs; Reef lights the best next move; Flags glows the next flag; Pairs flashes one unfound pair; Gunner slows the sight for the current shot. Computer captains don't buy hints.
+- **Puzzle list:** every puzzle, how it plays, how it's graded and its hint are in [docs/puzzles.md](../puzzles.md).
+- **Hints:** a 💡 button on every puzzle, up to 3 per puzzle. Each costs 20 gold in a raid or sea challenge (paid even if the puzzle is then fumbled). Fuse highlights the next wrong tile on the route and how many taps it needs; Reef lights the best next move; Flags glows the next flag; Pairs flashes one unfound pair; Gunner slows the sight for the current shot. Computer captains don't buy hints.
 - **Always solvable:** every board is built from a known solution (Fuse, Reef) or is a complete set by construction (Flags, Gunner, Pairs), and tests check this across many seeds.
 - **Fairness:** puzzles are generated from the game seed, so a daily voyage gives every player the same boards. For online play, a solution can be checked by replaying the moves.
 - **Computer captains:** they don't solve puzzles. They draw a result from odds set by difficulty and persona: careful, crafty personas crit more often and reckless ones fumble more.
 - **Sea challenges:** some Event Cells (Section 9) are optional puzzles. A good result wins gold, and a fumble can cost hull.
-- **Puzzle Practice:** a mode on the home screen for trying each puzzle at each difficulty with nothing at stake.
 
 ## 9. Event Cells
 
@@ -135,6 +135,19 @@ Every card played in a raid comes with a short puzzle. The card sets the base st
 
 - Fixed round cap (tunable, e.g. 8-10 rounds given routes take multiple turns) — highest net worth (gold + cargo value + ship value) at the end wins.
 - Optional alternate win: first to reach a target gold threshold, similar to Capital's Zillionaire early-win concept — worth testing which pacing feels better for this game's longer per-route turn cost.
+- As built: 16 rounds, and the Admiral's gold target (1,100g on most charts) is the early win.
+
+**Chosen goal.** Before a game, the player picks a goal (`common/core/goal.ts`, picker on the home screen). Daily always uses Classic · Standard, so scores compare.
+
+- **Modes:**
+  - 🏁 **Classic:** a round limit plus a rare early win.
+  - 💰 **Race:** first to the target wins. The round limit is only a safety net, 3× the usual length.
+  - ⏱️ **Fixed length:** richest fleet after the limit. No early win.
+- **Lengths:** Short, Standard, Long, Epic scale the rounds by ×0.6, ×1, ×1.5, ×2.2.
+- **Targets** are set per length from bot simulations (`npx tsx common/scripts/goal-bots.ts`), not scaled linearly, because wealth grows faster than linearly.
+  - Classic targets are about the leader's 90th-percentile peak: an early win in roughly 2–8% of games.
+  - Race targets are about the median peak, so a race lasts about as long as the matching length.
+- **Computer players** in a race plan for the usual length, always looking a couple of rounds ahead.
 
 ## 11. Multiplayer & Backend Notes
 

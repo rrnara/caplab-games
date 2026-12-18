@@ -1,5 +1,6 @@
 // Captain rules engine. Pure: applyAction(state, action) returns a new state and never
 // mutates its input. All randomness comes from seeded streams stored in the state.
+import { scaleGoal, type GameGoal, type GoalTargets } from '../goal'
 import { createRng, deriveSeed, pickWeighted, rollDie, type Rng } from '../rng'
 import type { PersonaId } from '../personas'
 import {
@@ -39,7 +40,23 @@ export interface PlayerSetup {
   persona?: PersonaId
 }
 
-export function createGame(opts: { players: PlayerSetup[]; seed: number; mapId?: string; settings?: Partial<Settings> }): GameState {
+/** Admiral gold per goal length, relative to the map's own (see scaleGoal). */
+const GOAL_TARGETS: GoalTargets = {
+  classic: { short: 0.77, standard: 1, long: 1.7, epic: 2.8 },
+  race: { short: 0.6, standard: 0.73, long: 1.1, epic: 2.05 },
+}
+
+/** Apply a chosen goal (mode and length) on top of the map's settings. */
+function withGoal(base: Settings, goal?: GameGoal): Settings {
+  if (!goal) return base
+  const { length, target } = scaleGoal(goal, { length: base.rounds, target: base.admiralGold }, GOAL_TARGETS, 50)
+  return { ...base, rounds: length, admiralGold: target, goal }
+}
+
+/** A map's settings under a goal (for describing the choice before a game starts). */
+export const settingsForGoal = (goal: GameGoal, mapId?: string) => withGoal({ ...DEFAULT_SETTINGS, ...mapById(mapId).settings }, goal)
+
+export function createGame(opts: { players: PlayerSetup[]; seed: number; mapId?: string; settings?: Partial<Settings>; goal?: GameGoal }): GameState {
   const n = opts.players.length
   if (n < 2 || n > 4) throw new Error('Captain needs 2–4 captains')
   const map = mapById(opts.mapId)
@@ -48,7 +65,7 @@ export function createGame(opts: { players: PlayerSetup[]; seed: number; mapId?:
     version: 1,
     seed: opts.seed >>> 0,
     mapId: map.id,
-    settings: { ...DEFAULT_SETTINGS, ...map.settings, ...opts.settings },
+    settings: withGoal({ ...DEFAULT_SETTINGS, ...map.settings, ...opts.settings }, opts.goal),
     ports: map.ports,
     routes: buildRoutes(map),
     players: opts.players.map(
@@ -731,7 +748,7 @@ function endTurn(ctx: Ctx) {
   const { s } = ctx
   s.worthLog.push(s.players.map((p) => netWorth(s, p)))
   const rich = [...s.players].sort((a, b) => b.gold - a.gold)[0]
-  if (rich.gold >= s.settings.admiralGold) {
+  if (s.settings.admiralGold !== null && rich.gold >= s.settings.admiralGold) {
     log(ctx, 'admiral', rich.id, `${rich.name} reaches ${s.settings.admiralGold}g and is named Admiral of the Fleet!`, '🎖️', { big: true })
     s.phase = { kind: 'gameOver', winnerId: rich.id, reason: 'admiral' }
     return

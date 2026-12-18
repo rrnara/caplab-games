@@ -5,9 +5,10 @@ import Animated, { ZoomIn } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { dailySeed, goalForSeed, netWorth } from 'src/common/core/capital'
 import { BoardPicker } from 'src/components/BoardPicker'
+import { GoalChooser } from 'src/components/GoalChooser'
 import { Button, Card } from 'src/components/ui'
 import { humans, LADDER, startGame, viewer } from 'src/game/start'
-import { loadGame, loadStats, todayKey, type SavedGame, type Stats } from 'src/game/storage'
+import { loadGame, loadPrefs, loadStats, todayKey, type SavedGame, type Stats } from 'src/game/storage'
 import { colors, money } from 'src/theme'
 
 export default function Home() {
@@ -18,6 +19,10 @@ export default function Home() {
     useCallback(() => {
       loadGame().then(setSaved)
       loadStats().then(setStats)
+      // First launch: explain the game before anything else.
+      loadPrefs().then((p) => {
+        if (!p.introSeen) router.push('/howto?first=1')
+      })
     }, []),
   )
 
@@ -56,6 +61,7 @@ export default function Home() {
         ) : null}
 
         <BoardPicker />
+        <GoalChooser />
         <Button
           big
           label="New game"
@@ -78,6 +84,7 @@ export default function Home() {
           onPress={() => router.push('/ladder')}
         />
         <Button big label="Pass & Play" sub="2–4 players on this phone" color="#7C8CFF" onPress={() => router.push('/setup')} />
+        <Button label="How to play ❓" sub="The goal, the board, risk and rivals" color={colors.panelHi} onPress={() => router.push('/howto')} />
 
         {saved ? <Text style={styles.note}>Starting a new game replaces the one in progress.</Text> : null}
 

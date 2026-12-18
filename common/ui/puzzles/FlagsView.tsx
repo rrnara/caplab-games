@@ -2,14 +2,17 @@ import * as Haptics from 'expo-haptics'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
-import { makeFlags } from 'src/common/core/captain'
-import { colors } from 'src/theme'
+import { makeFlags } from '../../core/puzzles'
+import { makeStyleHook, useSkin } from './skin'
 import type { PuzzleViewProps } from './PuzzleHost'
 
 const SHOW_MS = 800
 const GAP_MS = 220
 
 export function FlagsView({ seed, difficulty, size, onReady, onFinish, locked, hints }: PuzzleViewProps) {
+  const skin = useSkin()
+  const colors = skin.colors
+  const styles = useStyles()
   const p = useMemo(() => makeFlags(seed, difficulty), [seed, difficulty])
   const [showing, setShowing] = useState<number | null>(-1)
   const [index, setIndex] = useState(0)
@@ -84,7 +87,7 @@ export function FlagsView({ seed, difficulty, size, onReady, onFinish, locked, h
               </Text>
             </Animated.View>
           ) : (
-            <Text style={styles.watch}>🔭 Watch the lookout…</Text>
+            <Text style={styles.watch}>{skin.flags.watch}</Text>
           )
         ) : (
           <Animated.View style={[styles.progress, shakeStyle]}>
@@ -112,8 +115,35 @@ export function FlagsView({ seed, difficulty, size, onReady, onFinish, locked, h
   )
 }
 
-/** Eight simple, distinct flag designs. */
+/** Stock tickers for the 'ticker' skin: eight distinct colours and symbols. */
+const TICKERS: { sym: string; bg: string; fg: string; arrow: string }[] = [
+  { sym: 'BOLT', bg: '#E53935', fg: '#FFFFFF', arrow: '▼' },
+  { sym: 'NOVA', bg: '#1E5BD8', fg: '#FFFFFF', arrow: '▲' },
+  { sym: 'ZEST', bg: '#FFD000', fg: '#111111', arrow: '▲' },
+  { sym: 'PIXL', bg: '#2E9E4F', fg: '#FFFFFF', arrow: '▲' },
+  { sym: 'ORCA', bg: '#6A3FD1', fg: '#FFFFFF', arrow: '▼' },
+  { sym: 'GRID', bg: '#FF8A00', fg: '#111111', arrow: '▲' },
+  { sym: 'MINT', bg: '#18B7A8', fg: '#0B2B28', arrow: '▼' },
+  { sym: 'APEX', bg: '#151515', fg: '#FFD25A', arrow: '▲' },
+]
+
+/** One symbol of the sequence: a signal flag or a ticker, depending on the skin. */
 export function Flag({ id, size }: { id: number; size: number }) {
+  const skin = useSkin()
+  if (skin.flags.style === 'ticker') {
+    const t = TICKERS[id % TICKERS.length]
+    return (
+      <View style={{ width: size, height: size * 0.72, borderRadius: 6, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: t.fg, fontWeight: '900', fontSize: size * 0.24, letterSpacing: 0.5 }}>{t.sym}</Text>
+        <Text style={{ color: t.fg, fontWeight: '900', fontSize: size * 0.16 }}>{t.arrow}</Text>
+      </View>
+    )
+  }
+  return <SignalFlag id={id} size={size} />
+}
+
+/** Eight simple, distinct flag designs. */
+function SignalFlag({ id, size }: { id: number; size: number }) {
   const w = size
   const h = size * 0.72
   const box = { width: w, height: h, borderRadius: 4, overflow: 'hidden' as const, borderWidth: 1, borderColor: '#00000055' }
@@ -156,24 +186,26 @@ export function Flag({ id, size }: { id: number; size: number }) {
   }
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyleHook((c) =>
+  StyleSheet.create({
   stage: { alignItems: 'center', justifyContent: 'center', width: '100%' },
-  count: { color: colors.muted, marginTop: 6, fontWeight: '700' },
-  watch: { color: colors.muted, fontSize: 16, fontWeight: '700' },
+  count: { color: c.muted, marginTop: 6, fontWeight: '700' },
+  watch: { color: c.muted, fontSize: 16, fontWeight: '700' },
   progress: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'center' },
   slot: {
     width: 38,
     height: 34,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: colors.border,
+    borderColor: c.border,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.panel,
+    backgroundColor: c.panel,
   },
-  q: { color: colors.muted, fontWeight: '900' },
-  hint: { color: colors.muted, fontSize: 13 },
+  q: { color: c.muted, fontWeight: '900' },
+  hint: { color: c.muted, fontSize: 13 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' },
-  flagHint: { borderWidth: 3, borderColor: colors.gold, borderRadius: 8, backgroundColor: '#3A3A1A' },
-  flagBtn: { padding: 6, borderRadius: 10, backgroundColor: colors.panelHi },
-})
+  flagHint: { borderWidth: 3, borderColor: c.gold, borderRadius: 8, backgroundColor: '#3A3A1A' },
+  flagBtn: { padding: 6, borderRadius: 10, backgroundColor: c.panelHi },
+}),
+)

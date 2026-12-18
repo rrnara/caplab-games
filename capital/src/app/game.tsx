@@ -12,9 +12,12 @@ import { PlayerBar } from 'src/components/PlayerBar'
 import { BankSheet } from 'src/components/BankSheet'
 import { CompanySheet } from 'src/components/CompanySheet'
 import { PitchScreen } from 'src/components/PitchScreen'
+import { DealScreen } from 'src/components/DealScreen'
 import { QuarterReport } from 'src/components/QuarterReport'
 import { Portfolio } from 'src/components/Portfolio'
 import { humans, replayKind, startGame, viewer, boardOf } from 'src/game/start'
+import { CoachTip, useTips } from 'src/components/Guide'
+import { goalText, TIPS } from 'src/game/guide'
 import { loadGame, type SavedGame } from 'src/game/storage'
 import { useCapitalGame } from 'src/game/useCapitalGame'
 import { BOARD_THEMES, colors, displayName, playerColors, squareStyle } from 'src/theme'
@@ -75,6 +78,9 @@ function GameView({ saved, onPlayAgain }: { saved: SavedGame; onPlayAgain: () =>
 
   const p = currentPlayer(game)
   const me = viewer(game)
+  const tips = useTips()
+  const actor = game.phase.kind === 'gameOver' ? null : actingPlayer(game)
+  const tipKey = actor && !actor.persona && TIPS[game.phase.kind] && tips.isNew(game.phase.kind) ? game.phase.kind : null
   const multi = humans(game).length > 1
   const over = game.phase.kind === 'gameOver'
   const landed = highlight !== null ? game.board[highlight] : null
@@ -101,6 +107,13 @@ function GameView({ saved, onPlayAgain }: { saved: SavedGame; onPlayAgain: () =>
         ) : null}
 
         <PlayerBar game={game} onSelect={setPortfolioOf} />
+
+        <Pressable onPress={() => router.push('/howto')} style={styles.goal}>
+          <Text style={styles.goalText} numberOfLines={2}>
+            {goalText(game)}
+          </Text>
+          <Text style={{ fontSize: 16 }}>❓</Text>
+        </Pressable>
 
         {game.market.headline || goal ? (
           <View style={styles.strip}>
@@ -140,6 +153,7 @@ function GameView({ saved, onPlayAgain }: { saved: SavedGame; onPlayAgain: () =>
 
         {over ? null : (
           <>
+            {tipKey ? <CoachTip key={tipKey} tip={TIPS[tipKey]} onDismiss={() => tips.dismiss(tipKey)} /> : null}
             <ActionPanel game={game} busy={busy} dispatch={dispatch} onOpenPitch={() => setPitchOpen(true)} onOpenBank={() => setBankOpen(true)} />
             <View style={styles.controls}>
               {(['relaxed', 'normal', 'fast'] as const).map((v) => (
@@ -166,6 +180,7 @@ function GameView({ saved, onPlayAgain }: { saved: SavedGame; onPlayAgain: () =>
       <PitchScreen
         key={game.phase.kind === 'buyDecision' || game.phase.kind === 'stakeOffer' ? game.phase.companyId : 'none'}
         game={game} visible={pitchOpen && pitching} busy={busy} dispatch={dispatch} onPeek={() => setPitchOpen(false)} />
+      <DealScreen game={game} busy={busy} dispatch={dispatch} />
       <BankSheet
         game={game}
         player={currentPlayer(game)}
@@ -186,6 +201,8 @@ function GameView({ saved, onPlayAgain }: { saved: SavedGame; onPlayAgain: () =>
 }
 
 const styles = StyleSheet.create({
+  goal: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.panel, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
+  goalText: { flex: 1, color: colors.text, fontSize: 13, fontWeight: '700' },
   safe: { flex: 1, backgroundColor: colors.bg },
   header: {
     flexDirection: 'row',

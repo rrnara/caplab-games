@@ -28,7 +28,7 @@ import {
 } from 'src/common/core/captain'
 import { colorOf, colors, displayName, gold } from 'src/theme'
 import { Dice } from './Dice'
-import { PuzzleHost } from './puzzles/PuzzleHost'
+import { PuzzleHost } from 'src/common/ui/puzzles/PuzzleHost'
 import { Button, Card } from './ui'
 
 interface Props {
@@ -119,6 +119,8 @@ export function ActionPanel({ game, busy, rolling, dice, dispatch, setHeld }: Pr
   }
 }
 
+const emojis = (cargo: { emoji: string }[]) => cargo.map((c) => c.emoji).join('')
+
 function PortPanel({ game, p, busy, can, dispatch }: { game: GameState; p: Player; busy: boolean; can: (a: Action) => boolean; dispatch: (a: Action) => void }) {
   const ph = game.phase
   if (ph.kind !== 'port' || p.at.kind !== 'port') return null
@@ -134,7 +136,7 @@ function PortPanel({ game, p, busy, can, dispatch }: { game: GameState; p: Playe
         </Text>
         {p.cargo.length ? (
           <Text style={[styles.hint, { color: colors.text, marginTop: 4 }]}>
-            Aboard: {p.cargo.map((c) => `${c.emoji} → ${portById(game, c.to).name} (${gold(c.reward)})`).join('  ·  ')}
+            Aboard: {p.cargo.map((c) => `${c.emoji} → ${portById(game, c.to).name} pays ${gold(c.reward)}`).join('  ·  ')}
           </Text>
         ) : null}
       </Card>
@@ -148,11 +150,15 @@ function PortPanel({ game, p, busy, can, dispatch }: { game: GameState; p: Playe
               {c.goods} → {portById(game, c.to).name}
             </Text>
             <Text style={styles.hint}>
-              {distance(game, here, c.to)} steps · {c.size === 2 ? '2 slots' : '1 slot'}
+              <Text style={styles.pays}>pays {gold(c.reward)}</Text>
+              {` on delivery`}
+            </Text>
+            <Text style={styles.hint}>
+              {`${distance(game, here, c.to)} steps · ${gold(c.reward / Math.max(1, distance(game, here, c.to)))}/step · ${c.size === 2 ? '2 slots' : '1 slot'}`}
             </Text>
           </View>
           <Button
-            label={`Load ${gold(c.reward)}`}
+            label="Load"
             color={colors.good}
             disabled={busy || !can({ type: 'takeCargo', cargoId: c.id })}
             onPress={() => dispatch({ type: 'takeCargo', cargoId: c.id })}
@@ -204,12 +210,20 @@ function PortPanel({ game, p, busy, can, dispatch }: { game: GameState; p: Playe
         {routesFrom(game, here).map((r) => {
           const to = otherEnd(r, here)
           const helps = p.cargo.filter((c) => nextHop(game, here, c.to) === to)
+          const delivers = helps.filter((c) => c.to === to).reduce((n, c) => n + c.reward, 0)
+          const later = helps.filter((c) => c.to !== to).reduce((n, c) => n + c.reward, 0)
           return (
             <Button
               key={to}
               style={styles.course}
               label={`${portById(game, to).name}${r.rough ? ' ⚠️' : ''}`}
-              sub={`${r.length} steps${helps.length ? ` · ${helps.map((c) => c.emoji).join('')} this way` : ''}`}
+              sub={[
+                `${r.length} steps`,
+                delivers ? `${emojis(helps.filter((c) => c.to === to))} delivers ${gold(delivers)}` : null,
+                later ? `${emojis(helps.filter((c) => c.to !== to))} ${gold(later)} further on` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
               color={helps.length ? colors.calm : colors.panelHi}
               disabled={busy}
               onPress={() => dispatch({ type: 'setCourse', to })}
@@ -337,6 +351,7 @@ const styles = StyleSheet.create({
   rowEmoji: { fontSize: 26 },
   rowTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
   power: { color: colors.gold, fontSize: 13 },
+  pays: { color: colors.gold, fontWeight: '800' },
   courses: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   course: { flexGrow: 1, minWidth: '45%' },
   rollCard: { flexDirection: 'row', alignItems: 'center', gap: 16 },

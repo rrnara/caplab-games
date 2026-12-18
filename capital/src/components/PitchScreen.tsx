@@ -7,6 +7,8 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import {
   actingPlayer,
   crimeEscapeChance,
+  lapsToPlan,
+  dealPuzzle,
   findOwner,
   hits,
   sectorCount,
@@ -23,6 +25,7 @@ import {
 import { seedFromString } from 'src/common/core/rng'
 import { colorOf, colors, displayName, money, pct } from 'src/theme'
 import { Button, Pips } from './ui'
+import { CAPITAL_SKIN } from 'src/game/puzzleSkin'
 import { ValueChart } from './ValueChart'
 
 interface Props {
@@ -58,7 +61,7 @@ export function PitchScreen({ game, visible, busy, dispatch, onPeek }: Props) {
   const c = deal ? game.companies[deal.companyId] : null
   const owned = c ? findOwner(game, c.id) : null
   const history = owned ? owned.holding.history : c ? [c.price] : []
-  const laps = Math.max(1, game.settings.lapCap - p.laps)
+  const laps = Math.max(1, lapsToPlan(game, p) - p.laps)
 
   const projection = useMemo(
     () => (c ? projectValue(c, history.at(-1)!, laps, seedFromString(`${game.seed}:${c.id}:${history.length}`)) : []),
@@ -197,6 +200,7 @@ export function PitchScreen({ game, visible, busy, dispatch, onPeek }: Props) {
             </Text>
           </Pressable>
         ) : null}
+        {isStake ? <NegotiateButton game={game} price={price} cash={p.cash} busy={busy} dispatch={dispatch} /> : null}
         <View style={styles.footer}>
           <Button
             style={{ flex: 1 }}
@@ -218,6 +222,39 @@ export function PitchScreen({ game, visible, busy, dispatch, onPeek }: Props) {
         </View>
       </SafeAreaView>
     </Modal>
+  )
+}
+
+/** Haggle over a funding-round price with a puzzle. Shared by the pitch and the action panel. */
+export function NegotiateButton({
+  game,
+  price,
+  cash,
+  busy,
+  dispatch,
+  flush,
+}: {
+  game: GameState
+  price: number
+  cash: number
+  busy: boolean
+  dispatch: (a: Action) => void
+  /** No outer margins (inside a padded panel). */
+  flush?: boolean
+}) {
+  if (game.phase.kind !== 'stakeOffer') return null
+  const { puzzle, difficulty } = dealPuzzle(game, game.phase.companyId)
+  const pz = CAPITAL_SKIN.names[puzzle]
+  const best = Math.round(price * (1 - TUNING.negotiate.crit))
+  return (
+    <Button
+      style={flush ? undefined : { marginHorizontal: 16, marginBottom: 8 }}
+      label={`Negotiate 🤝 — as low as ${money(best)}`}
+      sub={`${pz.emoji} ${pz.name} ${'★'.repeat(difficulty)} · crit −${pct(TUNING.negotiate.crit)}, solid −${pct(TUNING.negotiate.ok)}, fumble: they walk`}
+      color={colors.panelHi}
+      disabled={busy || cash < best}
+      onPress={() => dispatch({ type: 'negotiate' })}
+    />
   )
 }
 

@@ -3,11 +3,15 @@
 // Uses only public information plus the bot's own holdings (in Capital everything is public anyway).
 
 import { PERSONAS, type Traits } from '../personas'
+import { botOdds, botQuality, puzzleSkill, type Difficulty, type Quality } from '../puzzles'
 import { createRng, deriveSeed, type Rng } from '../rng'
 import { DEFAULT_SETTINGS, TUNING } from './config'
 import {
   actingPlayer,
   buyoutPrice,
+  dealPuzzle,
+  hostileStakePct,
+  takeoverOutcome,
   companyValue,
   findOwner,
   holdingValue,
@@ -15,6 +19,7 @@ import {
   insurancePremium,
   ipoCandidates,
   ipoFloatFor,
+  lapsToPlan,
   lawsuitDamages,
   suitTargets,
   loanRoom,
@@ -27,7 +32,7 @@ import {
   tipoffTargets,
   type Owned,
 } from './engine'
-import type { Action, Company, GameState, Holding, Player } from './types'
+import type { Action, Company, GameState, Holding, Player, TakeoverOutcome } from './types'
 
 // Rough per-lap landing rates on the default board (6 rolls/lap × share of squares).
 // Measured on the classic board; other boards scale by how many of each square they have.
@@ -75,8 +80,27 @@ export function chooseBotAction(s: GameState): Action {
         from: holding.value,
         stake: true,
       })
-      return score + noise(rng, 0.15) > 0.2 ? { type: 'buyStake' } : { type: 'pass' }
+      if (score + noise(rng, 0.15) <= 0.2) return { type: 'pass' }
+      // Haggle if the expected discount beats the chance the founders walk away.
+      const { difficulty } = dealPuzzle(s, phase.companyId)
+      const o = botOdds(difficulty, puzzleSkill(traits))
+      const saved = phase.price * (o.crit * TUNING.negotiate.crit + o.ok * TUNING.negotiate.ok)
+      const lost = o.miss * phase.price * Math.max(0.05, score)
+      return saved - lost + noise(rng, 0.05) * phase.price > 0 && rng.next() < 0.4 + traits.guile * 0.5
+        ? { type: 'negotiate' }
+        : { type: 'buyStake' }
     }
+    case 'negotiation':
+      return { type: 'negotiatePlay', quality: botQuality(rng, phase.difficulty, puzzleSkill(traits)) }
+    case 'hostileChoice':
+      return chooseHostile(s, p, traits, rng)
+    case 'takeover': {
+      // Raider and owner play back to back with no event between: give each their own draw.
+      const own = createRng(deriveSeed(s.seed, `bot:${s.events.length}:takeover:${p.id}`))
+      return { type: 'takeoverPlay', quality: botQuality(own, phase.difficulty, puzzleSkill(traits)) }
+    }
+    case 'takeoverOver':
+      return { type: 'ack' }
     case 'exchange':
       return (
         chooseIpo(s, p, traits, rng) ??
@@ -111,7 +135,7 @@ interface Deal {
 export function buyScore(s: GameState, p: Player, c: Company, traits: Traits, deal: Deal = {}): number {
   const price = deal.price ?? c.price
   const own = deal.share ?? 1
-  const remaining = Math.max(0.5, s.settings.lapCap - p.laps - 0.5)
+  const remaining = Math.max(0.5, lapsToPlan(s, p) - p.laps - 0.5)
   // A company only gets picked by the owner's Income/Tax/Crime cards when the owner lands there.
   const pickShare = deal.stake ? 1 / 3 : 1 / (p.holdings.length + 1)
   const base = deal.from ?? c.price
@@ -147,7 +171,7 @@ function chooseBanking(s: GameState, p: Player, traits: Traits): Action | null {
   const legal = new Set(legalActions(s).map((a) => JSON.stringify(a)))
   const ok = (a: Action) => legal.has(JSON.stringify(a))
 
-  if (p.debt > 0 && (p.laps >= s.settings.lapCap - 2 || p.cash > reserve + 600) && ok({ type: 'repay' })) return { type: 'repay' }
+  if (p.debt > 0 && (p.laps >= lapsToPlan(s, p) - 2 || p.cash > reserve + 600) && ok({ type: 'repay' })) return { type: 'repay' }
 
   for (const h of p.holdings) {
     const c = s.companies[h.companyId]
@@ -158,7 +182,7 @@ function chooseBanking(s: GameState, p: Player, traits: Traits): Action | null {
 
   const bold = traits.aggression * 0.6 + traits.riskTolerance * 0.4
   // Borrow only before the payback window above opens (same lap count as on the classic 5-lap board).
-  if (bold > 0.7 && p.laps < s.settings.lapCap - 2 && p.debt === 0 && p.cash < 400 && loanRoom(s, p) >= TUNING.loanChunk) return { type: 'borrow' }
+  if (bold > 0.7 && p.laps < lapsToPlan(s, p) - 2 && p.debt === 0 && p.cash < 400 && loanRoom(s, p) >= TUNING.loanChunk) return { type: 'borrow' }
   return null
 }
 
@@ -226,7 +250,7 @@ function chooseBid(s: GameState, p: Player, traits: Traits, rng: Rng): Action {
  * its value could still swing (cautious personas lock in gains; gamblers ride the risk).
  */
 function chooseExchangeSale(s: GameState, p: Player, traits: Traits, rng: Rng): Action | null {
-  const remaining = Math.max(0.5, s.settings.lapCap - p.laps - 0.5)
+  const remaining = Math.max(0.5, lapsToPlan(s, p) - p.laps - 0.5)
   const swing = (h: Holding) =>
     (1 - traits.riskTolerance) * TUNING.volatility[s.companies[h.companyId].risk] * h.value * Math.sqrt(remaining)
   let best: { companyId: string; gain: number } | null = null
@@ -262,7 +286,7 @@ function chooseIpo(s: GameState, p: Player, traits: Traits, rng: Rng): Action | 
     // Gain: repricing on the owner's share, plus the float sold at full price instead of its discounted worth.
     const gain = h.value * (mean * ownerShare(h) + float * (1 - TUNING.riskDiscount[c.risk]))
     // Cost: giving the public a share of future income, and exposure to the swing.
-    const incomeGiven = h.value * TUNING.incomeYield * landings(s, 'income') * Math.max(0.5, s.settings.lapCap - p.laps) * float / Math.max(1, p.holdings.length)
+    const incomeGiven = h.value * TUNING.incomeYield * landings(s, 'income') * Math.max(0.5, lapsToPlan(s, p) - p.laps) * float / Math.max(1, p.holdings.length)
     const risk = (1 - traits.riskTolerance) * spread * h.value * 1.2
     const score = (gain - incomeGiven - risk) / h.value + noise(rng, 0.05)
     if (score > 0.06 && (!best || score > best.score)) best = { companyId: h.companyId, score }
@@ -280,13 +304,59 @@ function chooseBidResponse(s: GameState, p: Player, traits: Traits, rng: Rng): A
   // Don't hand the leader a company, unless the money is too good.
   const spite = netWorth(s, bidder) > netWorth(s, p) ? 0.15 + traits.aggression * 0.25 : 0
   const greed = 0.75 + traits.economicFocus * 0.4 + spite
-  return price > keep * greed * (1 + noise(rng, 0.1)) ? { type: 'acceptBid' } : { type: 'rejectBid' }
+  // Refusing invites a hostile takeover: count what that would likely cost (or earn) us.
+  const hostile = hostileValueForOwner(s, h, keep, puzzleSkill(traits), skillOf(bidder))
+  const refuse = (keep + hostile * 0.6) * greed
+  return price > refuse * (1 + noise(rng, 0.1)) ? { type: 'acceptBid' } : { type: 'rejectBid' }
+}
+
+/** A player's puzzle skill as a rival sees it: personas by their traits, people as average. */
+const skillOf = (p: Player) => (p.persona ? puzzleSkill(PERSONAS[p.persona].traits) : 0.5)
+
+/** Chance of each takeover result for these skills (raider plays first, owner defends). */
+function takeoverOdds(difficulty: Difficulty, raider: number, owner: number): Record<TakeoverOutcome, number> {
+  const a = botOdds(difficulty, raider)
+  const d = botOdds(difficulty, owner)
+  const out: Record<TakeoverOutcome, number> = { takeover: 0, stake: 0, defended: 0, backfire: 0 }
+  for (const qa of ['crit', 'ok', 'miss'] as Quality[]) for (const qd of ['crit', 'ok', 'miss'] as Quality[]) out[takeoverOutcome(qa, qd)] += a[qa] * d[qd]
+  return out
+}
+
+/** What a hostile attempt is worth to the owner on average (negative: it would likely cost them). */
+function hostileValueForOwner(s: GameState, h: Holding, keep: number, ownerSkill: number, raiderSkill: number) {
+  const { difficulty } = dealPuzzle(s, h.companyId)
+  const o = takeoverOdds(difficulty, raiderSkill, ownerSkill)
+  const fair = ownerShare(h) * h.value
+  const pct = hostileStakePct(h)
+  const lossFull = keep - fair
+  const lossStake = (pct / Math.max(0.01, ownerShare(h))) * Math.max(0, keep - fair)
+  return -o.takeover * lossFull - o.stake * lossStake + o.backfire * h.value * TUNING.hostile.breakFee
+}
+
+/** After a refused bid: go hostile when the odds favour it (aggressive personas take thinner odds). */
+function chooseHostile(s: GameState, p: Player, traits: Traits, rng: Rng): Action {
+  if (s.phase.kind !== 'hostileChoice') throw new Error('not a hostile choice')
+  const { companyId, ownerId } = s.phase
+  const owner = playerById(s, ownerId)
+  const h = owner.holdings.find((x) => x.companyId === companyId)!
+  const c = s.companies[companyId]
+  const { difficulty } = dealPuzzle(s, companyId)
+  const o = takeoverOdds(difficulty, puzzleSkill(traits), skillOf(owner))
+  const fair = ownerShare(h) * h.value
+  if (p.cash < fair) return { type: 'pass' }
+  const worth = buyScore(s, p, c, traits, { price: fair, share: ownerShare(h), from: h.value })
+  const gainFull = Math.max(0, worth) * fair
+  const gainStake = Math.max(0, worth) * hostileStakePct(h) * h.value
+  const ev =
+    o.takeover * gainFull + o.stake * gainStake - o.defended * h.value * TUNING.hostile.fee - o.backfire * h.value * TUNING.hostile.breakFee
+  const nerve = (traits.aggression + traits.riskTolerance) / 2
+  return ev > h.value * 0.04 * (1 - nerve) + noise(rng, 0.02) * h.value ? { type: 'goHostile' } : { type: 'pass' }
 }
 
 /** Expected value of keeping a company to the end of the game. */
 function keepValue(s: GameState, p: Player, h: Holding): number {
   const c = s.companies[h.companyId]
-  const remaining = Math.max(0.5, s.settings.lapCap - p.laps - 0.5)
+  const remaining = Math.max(0.5, lapsToPlan(s, p) - p.laps - 0.5)
   const share = ownerShare(h)
   const pickShare = 1 / p.holdings.length
   const endValue = companyValue(c, remaining, h.value) * TUNING.riskDiscount[c.risk] * share

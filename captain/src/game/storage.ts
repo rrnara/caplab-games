@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import type { GameState } from 'src/common/core/captain'
+import type { GameGoal, GameState } from 'src/common/core/captain'
 
 const SAVE_KEY = 'captain:save'
 const STATS_KEY = 'captain:stats'
@@ -11,6 +11,12 @@ export interface Prefs {
   speed: Speed
   /** Chart for new voyages: a map id, or 'random'. */
   map: string
+  /** How new voyages are won and how long they run. Default: classic, standard. */
+  goal?: GameGoal
+  /** Has seen the How to play pages (shown on first launch). */
+  introSeen?: boolean
+  /** One-time coach tips already dismissed. */
+  tipsSeen?: string[]
 }
 
 export async function loadPrefs(): Promise<Prefs> {

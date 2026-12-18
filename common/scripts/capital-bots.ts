@@ -55,6 +55,8 @@ console.log(`  contracts drawn ${per('contract')} · paid out ${per('contractPai
 console.log(`  headlines ${per('headline')} · loans ${per('borrow')} · insured ${per('insure')} · claims ${per('insured')}`)
 console.log(`  lawsuits ${per('lawsuit')} · settled ${per('settled')} · insured at purchase/later ${per('insure')}`)
 console.log(`  IPOs ${per('ipo')}`)
+console.log(`  hostile takeovers ${per('hostile')} · seized ${(Number(per('takeover')) / 2).toFixed(2)} · stakes grabbed ${(Number(per('shareGrab')) / 2).toFixed(2)} · defended ${per('defended')} · backfired ${(Number(per('backfire')) / 2).toFixed(2)}`)
+console.log(`  negotiations ${per('negotiated')} (×2 when a deal is struck) · founders walked ${per('walkedAway')}`)
 console.log(`  companies sold ${per('sell')} · stakes sold ${per('stakeCashout')} · big value swings ${per('valueMove')}`)
 
 console.log('\nboard     zillionaire%  turns  bankrupt/game  winnerWorth')

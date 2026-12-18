@@ -1,8 +1,17 @@
-// Duel and challenge puzzles. Pure and seeded: the same seed always gives the same puzzle,
-// so both sides of a duel (and every player of a daily voyage) face identical boards, and a
-// solution can be checked by replaying it.
-import { createRng, type Rng } from '../rng'
-import type { Difficulty, PuzzleKind, Quality } from './types'
+// Puzzles shared by the Cap games (Captain's duels, Capital's takeovers and negotiations).
+// Pure and seeded: the same seed always gives the same puzzle, so both sides of a duel (and
+// every player of a daily game) face identical boards, and a solution can be checked by replaying it.
+// Each game gives the same five puzzles its own look (see the apps' puzzle skins).
+import type { Traits } from './personas'
+import { createRng, type Rng } from './rng'
+
+export type PuzzleKind = 'fuse' | 'reef' | 'flags' | 'gunner' | 'pairs'
+export const PUZZLE_KINDS: PuzzleKind[] = ['fuse', 'reef', 'flags', 'gunner', 'pairs']
+export type Difficulty = 1 | 2 | 3
+/** How well a player solved their puzzle: critical, solid, or fumbled. */
+export type Quality = 'crit' | 'ok' | 'miss'
+/** Grades as numbers, for comparing two players' results. */
+export const QUALITY_RANK: Record<Quality, number> = { crit: 2, ok: 1, miss: 0 }
 
 /** Seconds allowed, and the time to beat for a critical result. */
 export const PUZZLE_TIMES: Record<PuzzleKind, Record<Difficulty, { limit: number; crit: number }>> = {
@@ -375,15 +384,24 @@ export const pairsQuality = (p: PairsPuzzle, misses: number, finished: boolean):
   !finished ? 'miss' : misses <= p.critMisses ? 'crit' : 'ok'
 
 // ─── Computer captains ─────────────────────────────────────────────────────────
-/** Typical results by difficulty for an average captain: [crit, ok] (the rest miss). */
+/** Typical results by difficulty for an average player: [crit, ok] (the rest miss). */
 const BOT_ODDS: Record<Difficulty, [number, number]> = { 1: [0.4, 0.5], 2: [0.28, 0.5], 3: [0.18, 0.47] }
 
-/** A computer captain's puzzle result. `skill` 0..1 shifts the odds. */
-export function botQuality(rng: Rng, difficulty: Difficulty, skill: number): Quality {
+/** How good a persona is at puzzles, 0..1: careful, crafty personas do better. */
+export const puzzleSkill = (t: Traits) => Math.min(1, Math.max(0, 0.5 + 0.3 * (t.defensiveness - t.riskTolerance) + 0.3 * (t.guile - 0.5)))
+
+/** A computer player's chances: { crit, ok, miss } at a difficulty for a skill 0..1. */
+export function botOdds(difficulty: Difficulty, skill: number): Record<Quality, number> {
   const [crit, ok] = BOT_ODDS[difficulty]
   const shift = (skill - 0.5) * 0.3
   const pc = Math.max(0.05, crit + shift)
   const pm = Math.max(0.03, 1 - crit - ok - shift)
+  return { crit: pc, ok: 1 - pc - pm, miss: pm }
+}
+
+/** A computer player's puzzle result. `skill` 0..1 shifts the odds. */
+export function botQuality(rng: Rng, difficulty: Difficulty, skill: number): Quality {
+  const o = botOdds(difficulty, skill)
   const r = rng.next()
-  return r < pc ? 'crit' : r < 1 - pm ? 'ok' : 'miss'
+  return r < o.crit ? 'crit' : r < o.crit + o.ok ? 'ok' : 'miss'
 }

@@ -1,4 +1,7 @@
+import type { GameGoal } from '../goal'
 import type { PersonaId } from '../personas'
+import type { Difficulty, PuzzleKind, Quality } from '../puzzles'
+export type { Difficulty, PuzzleKind, Quality }
 
 /** 1 = low, 2 = medium, 3 = high */
 export type Level = 1 | 2 | 3
@@ -39,6 +42,8 @@ export interface Holding {
   insured?: boolean
   /** Share sold to the public in an IPO. Set once the company is public. */
   float?: number
+  /** Fought off a hostile takeover: no bids for it until market round (s.market.round) passes this. */
+  guardUntil?: number
 }
 
 /** Market news drawn when the leader starts a new lap; lasts until the next headline. */
@@ -115,7 +120,12 @@ export interface Settings {
   squares: Record<Exclude<SquareKind, 'start'>, number>
   /** Which layout (BOARDS) these settings came from. Older saves have none: classic. */
   boardId?: string
+  /** The goal chosen at the start. Older saves have none: classic, standard. */
+  goal?: GameGoal
 }
+
+/** How a hostile takeover ended, by how much the raider out-solved the owner. */
+export type TakeoverOutcome = 'takeover' | 'stake' | 'defended' | 'backfire'
 
 export type GameOverReason = 'lapCap' | 'zillionaire' | 'bankrupt'
 
@@ -130,6 +140,38 @@ export type Phase =
   /** On the Exchange: sell your companies or stakes, bid for a rival's company, or leave. */
   | { kind: 'exchange'; traded: boolean }
   | { kind: 'buyoutResponse'; companyId: string; ownerId: string; bidderId: string; price: number }
+  /** The owner refused a bid: the bidder may launch a hostile takeover, or walk away. */
+  | { kind: 'hostileChoice'; companyId: string; ownerId: string; bidderId: string }
+  /**
+   * Hostile takeover: a puzzle duel for shareholder votes. The raider solves first, then the
+   * owner defends. Each plays their own board of the same kind and difficulty.
+   */
+  | {
+      kind: 'takeover'
+      companyId: string
+      ownerId: string
+      bidderId: string
+      puzzle: PuzzleKind
+      difficulty: Difficulty
+      /** Set once the raider has played. */
+      raider?: Quality
+    }
+  /** The takeover's result, shown until acknowledged. */
+  | {
+      kind: 'takeoverOver'
+      companyId: string
+      ownerId: string
+      bidderId: string
+      raider: Quality
+      defender: Quality
+      outcome: TakeoverOutcome
+      /** Cash that changed hands (price paid, stake price or fee). */
+      amount: number
+      /** Stake won, for 'stake'. */
+      pct?: number
+    }
+  /** Funding round: haggle over the stake price with a puzzle. */
+  | { kind: 'negotiation'; companyId: string; ownerId: string; pct: number; price: number; puzzle: PuzzleKind; difficulty: Difficulty }
   /** Tip-off card: report a rival's company, or pass. */
   | { kind: 'tipoff'; mult: number; big?: boolean }
   /** Lawsuit card: sue a rival company that competes with one of yours, or pass. */
@@ -185,6 +227,15 @@ export type Action =
   | { type: 'fightSuit' }
   /** On the Exchange: take a company public. */
   | { type: 'ipo'; companyId: string }
+  /** After a refused bid: launch a hostile takeover (walking away is 'pass'). */
+  | { type: 'goHostile' }
+  /** A takeover puzzle result. `hints` were bought while solving. */
+  | { type: 'takeoverPlay'; quality: Quality; hints?: number }
+  /** Close the takeover result. */
+  | { type: 'ack' }
+  /** Funding round: negotiate the price with a puzzle instead of paying the asking price. */
+  | { type: 'negotiate' }
+  | { type: 'negotiatePlay'; quality: Quality; hints?: number }
 
 export type EventKind =
   | 'roll'
@@ -227,6 +278,14 @@ export type EventKind =
   | 'bid'
   | 'bidAccepted'
   | 'bidRejected'
+  | 'hostile'
+  | 'takeover'
+  | 'shareGrab'
+  | 'defended'
+  | 'backfire'
+  | 'negotiated'
+  | 'walkedAway'
+  | 'hint'
   | 'tipoff'
   | 'reward'
   | 'contract'

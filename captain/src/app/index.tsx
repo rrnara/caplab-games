@@ -5,9 +5,10 @@ import Animated, { ZoomIn } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { netWorth } from 'src/common/core/captain'
 import { MapPicker } from 'src/components/MapPicker'
+import { GoalChooser } from 'src/components/GoalChooser'
 import { Button, Card } from 'src/components/ui'
 import { humans, startGame } from 'src/game/start'
-import { loadGame, loadStats, todayKey, type SavedGame, type Stats } from 'src/game/storage'
+import { loadGame, loadPrefs, loadStats, todayKey, type SavedGame, type Stats } from 'src/game/storage'
 import { colors, gold } from 'src/theme'
 
 export default function Home() {
@@ -18,6 +19,10 @@ export default function Home() {
     useCallback(() => {
       loadGame().then(setSaved)
       loadStats().then(setStats)
+      // First launch: explain the game before anything else.
+      loadPrefs().then((p) => {
+        if (!p.introSeen) router.push('/howto?first=1')
+      })
     }, []),
   )
 
@@ -43,11 +48,12 @@ export default function Home() {
           <Button
             big
             label="Continue voyage"
-            sub={`${saved.dailyDate ? 'Daily · ' : ''}round ${saved.game.round}/${saved.game.settings.rounds} · ${gold(netWorth(saved.game, me))}`}
+            sub={`${saved.dailyDate ? 'Daily · ' : ''}round ${saved.game.round}${saved.game.settings.goal?.mode === 'race' ? '' : `/${saved.game.settings.rounds}`} · ${gold(netWorth(saved.game, me))}`}
             onPress={() => router.push('/game')}
           />
         ) : null}
         <MapPicker />
+        <GoalChooser />
         <Button big label="New voyage" sub="You vs 2 rival captains" color={colors.panelHi} onPress={() => go('quick')} />
         <Button
           big
@@ -57,7 +63,7 @@ export default function Home() {
           onPress={() => go('daily')}
         />
         <Button big label="Pass & Play" sub="2–4 captains on this phone" color={colors.calm} onPress={() => router.push('/setup')} />
-        <Button big label="Puzzle practice 🧩" sub="Try the duel puzzles with no stakes" color={colors.panelHi} onPress={() => router.push('/practice')} />
+        <Button label="How to play ❓" sub="The goal, the chart, raids and puzzles" color={colors.panelHi} onPress={() => router.push('/howto')} />
 
         {stats && stats.played ? (
           <Card>

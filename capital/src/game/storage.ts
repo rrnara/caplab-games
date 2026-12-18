@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { goalById, netWorth, type GameState } from 'src/common/core/capital'
+import { goalById, netWorth, type GameGoal, type GameState } from 'src/common/core/capital'
 
 const SAVE_KEY = 'capital/save/v1'
 const STATS_KEY = 'capital/stats/v1'
@@ -14,6 +14,12 @@ export interface Prefs {
   boardTheme: string
   /** Board layout for new games: a BOARDS id, or 'random'. */
   boardLayout: string
+  /** How new games are won and how long they run. Default: classic, standard. */
+  gameGoal?: GameGoal
+  /** Has seen the How to play pages (shown on first launch). */
+  introSeen?: boolean
+  /** One-time coach tips already dismissed. */
+  tipsSeen?: string[]
 }
 
 const DEFAULT_PREFS: Prefs = { speed: 'normal', boardTheme: 'classic', boardLayout: 'random' }

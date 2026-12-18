@@ -1,5 +1,7 @@
+import { plannedLength, scaleGoal, type GameGoal, type GoalTargets } from '../goal'
 import { createRng, deriveSeed, pick, pickWeighted, rollDie, seedFromString, shuffle, type Rng } from '../rng'
-import { boardById, CONTRACT_CARDS, CRIME_CARDS, DEFAULT_SETTINGS, HEADLINES, INCOME_CARDS, TAX_CARDS, TUNING } from './config'
+import { boardById, CONTRACT_CARDS, CRIME_CARDS, DEFAULT_SETTINGS, HEADLINES, INCOME_CARDS, SECTOR_PUZZLE, TAX_CARDS, TUNING } from './config'
+import { QUALITY_RANK, type Difficulty, type Quality } from '../puzzles'
 import { COMPANIES, FLAVOR, NO_COMPANY_TEXT, SECTORS, type FlavorEvent } from './content'
 import type {
   Action,
@@ -18,6 +20,7 @@ import type {
   Sector,
   Settings,
   SquareKind,
+  TakeoverOutcome,
   ValueCard,
 } from './types'
 
@@ -32,6 +35,8 @@ export interface NewGameOptions {
   settings?: Partial<Settings>
   /** Board layout id (BOARDS). Default: classic. */
   board?: string
+  /** Race, fixed length or classic, and how long. Default: the board's own settings. */
+  goal?: GameGoal
 }
 
 /** Same seed for everyone on a given UTC date — no server needed. */
@@ -39,10 +44,36 @@ export function dailySeed(date = new Date()): number {
   return seedFromString(`capital:${date.toISOString().slice(0, 10)}`)
 }
 
+/** Zillionaire net worth per goal length, relative to the board's own (see scaleGoal). */
+const GOAL_TARGETS: GoalTargets = {
+  classic: { short: 0.5, standard: 1, long: 1.9, epic: 3.5 },
+  race: { short: 0.38, standard: 0.69, long: 1.38, epic: 2.56 },
+}
+
+/** Apply a chosen goal (mode and length) on top of the board's settings. */
+function withGoal(base: Settings, goal?: GameGoal): Settings {
+  if (!goal) return base
+  const { length, target } = scaleGoal(goal, { length: base.lapCap, target: base.zillionaireNetWorth }, GOAL_TARGETS, 500)
+  return { ...base, lapCap: length, zillionaireNetWorth: target, goal }
+}
+
+/**
+ * Laps p should plan for. In a race the lap limit is only a safety net, so plan for the usual
+ * length, but always a couple of laps ahead.
+ */
+export function lapsToPlan(s: GameState, p: Player): number {
+  const { lapCap, goal } = s.settings
+  return goal?.mode === 'race' ? Math.max(plannedLength(lapCap, goal), p.laps + 2) : lapCap
+}
+
+/** A board's settings under a goal (for describing the choice before a game starts). */
+export const settingsForGoal = (goal: GameGoal, boardId?: string) =>
+  withGoal({ ...DEFAULT_SETTINGS, ...boardById(boardId).settings, boardId: boardById(boardId).id }, goal)
+
 export function createGame(opts: NewGameOptions): GameState {
   if (opts.players.length < 1 || opts.players.length > 4) throw new Error('Capital supports 1–4 players')
   const board = boardById(opts.board)
-  const settings: Settings = { ...DEFAULT_SETTINGS, ...board.settings, boardId: board.id, ...opts.settings }
+  const settings = withGoal({ ...DEFAULT_SETTINGS, ...board.settings, boardId: board.id, ...opts.settings }, opts.goal)
   const seed = (opts.seed ?? Math.floor(Math.random() * 2 ** 32)) >>> 0
   const setup = createRng(deriveSeed(seed, 'setup'))
 
@@ -132,8 +163,39 @@ export function actingPlayer(s: GameState): Player {
   const ph = s.phase
   if (ph.kind === 'crimeDecision' || ph.kind === 'buyoutResponse' || ph.kind === 'lawsuitDefense') return playerById(s, ph.ownerId)
   if (ph.kind === 'liquidate') return playerById(s, ph.playerId)
+  if (ph.kind === 'hostileChoice') return playerById(s, ph.bidderId)
+  if (ph.kind === 'takeover') return playerById(s, ph.raider ? ph.ownerId : ph.bidderId)
+  if (ph.kind === 'takeoverOver') {
+    // Whoever is human closes the result (so a person always gets to see it).
+    const bidder = playerById(s, ph.bidderId)
+    const owner = playerById(s, ph.ownerId)
+    return bidder.persona && !owner.persona ? owner : bidder
+  }
   return currentPlayer(s)
 }
+
+/** The puzzle a company's deals are fought with: its sector picks the kind, its risk the difficulty. */
+export const dealPuzzle = (s: GameState, companyId: string) => {
+  const c = s.companies[companyId]
+  return { puzzle: SECTOR_PUZZLE[c.sector], difficulty: c.risk as Difficulty }
+}
+
+/** Seed for one side's takeover or negotiation board. Same game, same turn, same company: same board. */
+export const dealSeed = (s: GameState, companyId: string, role: 'raider' | 'owner' | 'buyer') =>
+  deriveSeed(s.seed, `deal:${s.turn}:${companyId}:${role}`)
+
+/** Hints p can afford for the next puzzle. */
+export const hintsAffordable = (p: Player) => Math.min(TUNING.maxHints, Math.floor(Math.max(0, p.cash) / TUNING.hintCost))
+
+/** A hostile takeover's result from the two grades. */
+export function takeoverOutcome(raider: Quality, defender: Quality): TakeoverOutcome {
+  const margin = QUALITY_RANK[raider] - QUALITY_RANK[defender]
+  return margin >= 2 ? 'takeover' : margin === 1 ? 'stake' : margin === 0 ? 'defended' : 'backfire'
+}
+
+/** The stake a raider wins by one grade: capped by the room left for outside investors. */
+export const hostileStakePct = (h: Holding) =>
+  Math.max(0, Math.min(TUNING.hostile.stakePct, TUNING.maxOutsideStake - outsideShare(h)))
 
 /** Expected value after `laps` laps of average growth, from `from` (default: list price). */
 export function companyValue(company: Company, laps: number, from = company.price): number {
@@ -267,7 +329,10 @@ export function stakeTargets(s: GameState, p: Player): Owned[] {
 
 /** Rival companies p can afford to bid for on the Exchange. */
 export const bidTargets = (s: GameState, p: Player): Owned[] =>
-  rivalHoldings(s, p).filter((o) => buyoutPrice(s, o.holding) <= p.cash)
+  rivalHoldings(s, p).filter((o) => buyoutPrice(s, o.holding) <= p.cash && !isGuarded(s, o.holding))
+
+/** Recently fought off a hostile takeover: off the market for now. */
+export const isGuarded = (s: GameState, h: Holding) => (h.guardUntil ?? -1) >= s.market.round
 
 /** Rival companies p could sue: ones competing (same sector) with a company p owns. */
 export const suitTargets = (s: GameState, p: Player): Owned[] => {
@@ -321,7 +386,16 @@ export function legalActions(s: GameState): Action[] {
     case 'lawsuitDefense':
       return [{ type: 'settle' }, { type: 'fightSuit' }]
     case 'stakeOffer':
-      return [{ type: 'buyStake' }, { type: 'pass' }]
+      return [{ type: 'buyStake' }, { type: 'negotiate' }, { type: 'pass' }]
+    case 'negotiation':
+    case 'takeover':
+      return (['crit', 'ok', 'miss'] as Quality[]).map((quality): Action =>
+        s.phase.kind === 'takeover' ? { type: 'takeoverPlay', quality } : { type: 'negotiatePlay', quality },
+      )
+    case 'hostileChoice':
+      return [{ type: 'goHostile' }, { type: 'pass' }]
+    case 'takeoverOver':
+      return [{ type: 'ack' }]
     case 'exchange':
       return [
         ...[...p.holdings.map((h) => h.companyId), ...stakesOf(s, p).map((o) => o.holding.companyId)].map(
@@ -349,7 +423,12 @@ export function legalActions(s: GameState): Action[] {
   }
 }
 
-const isLegal = (s: GameState, a: Action) => legalActions(s).some((l) => JSON.stringify(l) === JSON.stringify(a))
+const isLegal = (s: GameState, a: Action) => {
+  // Hints ride along on a puzzle result; the result itself is what must be legal.
+  const { hints, ...core } = a as Action & { hints?: number }
+  if (hints !== undefined && (!Number.isInteger(hints) || hints < 0 || hints > hintsAffordable(actingPlayer(s)))) return false
+  return legalActions(s).some((l) => JSON.stringify(l) === JSON.stringify(core))
+}
 
 // ---------------------------------------------------------------------------
 // Transitions
@@ -403,6 +482,23 @@ export function applyAction(state: GameState, action: Action): GameState {
       break
     case 'tipoff':
       tipoff(ctx, action.companyId)
+      break
+    case 'goHostile':
+      goHostile(ctx)
+      break
+    case 'takeoverPlay':
+      payHints(ctx, action.hints)
+      takeoverPlay(ctx, action.quality)
+      break
+    case 'ack':
+      closeTakeover(ctx)
+      break
+    case 'negotiate':
+      startNegotiation(ctx)
+      break
+    case 'negotiatePlay':
+      payHints(ctx, action.hints)
+      negotiatePlay(ctx, action.quality)
       break
     case 'pass':
       pass(ctx)
@@ -731,7 +827,8 @@ function buyStake(ctx: Ctx) {
     companyId,
     playerId: owner.id,
   })
-  endTurn(ctx)
+  // Hints bought while negotiating can leave the buyer short.
+  settle(ctx, p)
 }
 
 function bid(ctx: Ctx, companyId: string) {
@@ -767,7 +864,129 @@ function rejectBid(ctx: Ctx) {
   if (s.phase.kind !== 'buyoutResponse') return
   const c = s.companies[s.phase.companyId]
   log(ctx, 'bidRejected', `Turned down the offer for ${c.name}.`, '🙅', { companyId: c.id, playerId: s.phase.ownerId })
-  endTurn(ctx)
+  const { companyId, ownerId, bidderId } = s.phase
+  s.phase = { kind: 'hostileChoice', companyId, ownerId, bidderId }
+}
+
+// ---------------------------------------------------------------------------
+// Hostile takeovers and negotiations (puzzle duels)
+
+function payHints(ctx: Ctx, hints = 0) {
+  if (!hints) return
+  const p = actingPlayer(ctx.s)
+  const cost = hints * TUNING.hintCost
+  p.cash -= cost
+  log(ctx, 'hint', `Bought ${hints === 1 ? 'a hint' : `${hints} hints`}.`, '💡', { amount: -cost, playerId: p.id })
+}
+
+function goHostile(ctx: Ctx) {
+  const { s } = ctx
+  if (s.phase.kind !== 'hostileChoice') return
+  const { companyId, ownerId, bidderId } = s.phase
+  log(ctx, 'hostile', `Launched a hostile takeover of ${s.companies[companyId].name}!`, '⚔️', { companyId, big: true })
+  s.phase = { kind: 'takeover', companyId, ownerId, bidderId, ...dealPuzzle(s, companyId) }
+}
+
+function takeoverPlay(ctx: Ctx, quality: Quality) {
+  const { s } = ctx
+  const ph = s.phase
+  if (ph.kind !== 'takeover') return
+  if (!ph.raider) {
+    ph.raider = quality
+    return
+  }
+  const { companyId, ownerId, bidderId, raider } = ph
+  const owner = playerById(s, ownerId)
+  const bidder = playerById(s, bidderId)
+  const h = owner.holdings.find((x) => x.companyId === companyId)!
+  const c = s.companies[companyId]
+  let outcome = takeoverOutcome(raider, quality)
+  let amount = 0
+  let pct: number | undefined
+  if (outcome === 'stake' && hostileStakePct(h) < 0.05) outcome = 'defended'
+  switch (outcome) {
+    case 'takeover': {
+      amount = Math.round(ownerShare(h) * h.value)
+      bidder.cash -= amount
+      owner.cash += amount
+      owner.holdings = owner.holdings.filter((x) => x !== h)
+      h.stakes = h.stakes.filter((x) => x.playerId !== bidderId)
+      h.guardUntil = undefined
+      bidder.holdings.push(h)
+      log(ctx, 'takeover', `Hostile takeover! Seized ${c.name} for $${amount}.`, '🏴', { amount: -amount, companyId, playerId: bidderId, big: true })
+      log(ctx, 'takeover', `Lost ${c.name} in a hostile takeover (paid $${amount}).`, '😱', { amount, companyId, playerId: ownerId })
+      break
+    }
+    case 'stake': {
+      pct = hostileStakePct(h)
+      amount = Math.round(pct * h.value)
+      bidder.cash -= amount
+      owner.cash += amount
+      const mine = h.stakes.find((x) => x.playerId === bidderId)
+      if (mine) mine.pct += pct
+      else h.stakes.push({ playerId: bidderId, pct })
+      log(ctx, 'shareGrab', `Grabbed a ${Math.round(pct * 100)}% stake in ${c.name} for $${amount}.`, '📈', {
+        amount: -amount,
+        companyId,
+        playerId: bidderId,
+        big: true,
+      })
+      log(ctx, 'shareGrab', `Kept ${c.name}, but a raider bought ${Math.round(pct * 100)}% of it.`, '🛡️', { amount, companyId, playerId: ownerId })
+      break
+    }
+    case 'defended': {
+      amount = Math.round(h.value * TUNING.hostile.fee)
+      bidder.cash -= amount
+      log(ctx, 'defended', `${c.name} fought off the takeover. Legal fees: $${amount}.`, '🛡️', { amount: -amount, companyId, playerId: bidderId })
+      break
+    }
+    case 'backfire': {
+      amount = Math.round(h.value * TUNING.hostile.breakFee)
+      bidder.cash -= amount
+      owner.cash += amount
+      log(ctx, 'backfire', `The takeover of ${c.name} backfired! Paid a $${amount} break fee.`, '💥', {
+        amount: -amount,
+        companyId,
+        playerId: bidderId,
+        big: true,
+      })
+      log(ctx, 'backfire', `Crushed a takeover of ${c.name}: +$${amount} break fee.`, '🛡️', { amount, companyId, playerId: ownerId })
+      break
+    }
+  }
+  if (outcome !== 'takeover') h.guardUntil = s.market.round + TUNING.hostile.guardRounds
+  s.phase = { kind: 'takeoverOver', companyId, ownerId, bidderId, raider, defender: quality, outcome, amount, ...(pct ? { pct } : {}) }
+}
+
+function closeTakeover(ctx: Ctx) {
+  const { s } = ctx
+  if (s.phase.kind !== 'takeoverOver') return
+  // Fees can leave the raider short; they sell up like after any bill.
+  settle(ctx, playerById(s, s.phase.bidderId))
+}
+
+function startNegotiation(ctx: Ctx) {
+  const { s } = ctx
+  if (s.phase.kind !== 'stakeOffer') return
+  const { companyId, ownerId, pct, price } = s.phase
+  log(ctx, 'negotiated', `Haggling over the ${s.companies[companyId].name} stake…`, '🤝', { companyId })
+  s.phase = { kind: 'negotiation', companyId, ownerId, pct, price, ...dealPuzzle(s, companyId) }
+}
+
+function negotiatePlay(ctx: Ctx, quality: Quality) {
+  const { s } = ctx
+  if (s.phase.kind !== 'negotiation') return
+  const { companyId, ownerId, pct } = s.phase
+  const c = s.companies[companyId]
+  if (quality === 'miss') {
+    log(ctx, 'walkedAway', `The founders of ${c.name} walked away from the deal.`, '🚪', { companyId })
+    return settle(ctx, currentPlayer(s))
+  }
+  const price = Math.round(s.phase.price * (1 - TUNING.negotiate[quality]))
+  // Hand over to the plain purchase at the negotiated price.
+  s.phase = { kind: 'stakeOffer', companyId, ownerId, pct, price }
+  log(ctx, 'negotiated', `Talked ${c.name} down ${Math.round(TUNING.negotiate[quality] * 100)}% to $${price}.`, quality === 'crit' ? '🌟' : '🤝', { companyId })
+  buyStake(ctx)
 }
 
 function tipoff(ctx: Ctx, companyId: string) {

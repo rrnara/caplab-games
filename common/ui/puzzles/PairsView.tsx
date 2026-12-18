@@ -2,13 +2,14 @@ import * as Haptics from 'expo-haptics'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
-import { makePairs } from 'src/common/core/captain'
-import { colors } from 'src/theme'
+import { makePairs } from '../../core/puzzles'
+import { makeStyleHook, useSkin } from './skin'
 import type { PuzzleViewProps } from './PuzzleHost'
 
-const SYMBOLS = ['⚓', '🐚', '🦀', '🐙', '🐠', '🧭', '🦜', '🐬', '🗝️', '💎', '🪙', '🏝️']
-
 export function PairsView({ seed, difficulty, size, onReady, onFinish, locked, hints }: PuzzleViewProps) {
+  const skin = useSkin()
+  const colors = skin.colors
+  const styles = useStyles()
   const p = useMemo(() => makePairs(seed, difficulty), [seed, difficulty])
   const [open, setOpen] = useState<number[]>([])
   const [found, setFound] = useState<Set<number>>(() => new Set())
@@ -69,7 +70,7 @@ export function PairsView({ seed, difficulty, size, onReady, onFinish, locked, h
       </Text>
       <View style={{ width: cell * p.cols + gap * (p.cols - 1), flexDirection: 'row', flexWrap: 'wrap', gap }}>
         {p.cards.map((sym, i) => (
-          <Tile key={i} size={cell} symbol={SYMBOLS[sym]} faceUp={open.includes(i) || found.has(i) || peek.includes(i)} found={found.has(i)} peeked={peek.includes(i) && !open.includes(i)} onPress={() => tap(i)} />
+          <Tile key={i} size={cell} symbol={skin.pairs.symbols[sym]} faceUp={open.includes(i) || found.has(i) || peek.includes(i)} found={found.has(i)} peeked={peek.includes(i) && !open.includes(i)} onPress={() => tap(i)} />
         ))}
       </View>
     </View>
@@ -77,6 +78,8 @@ export function PairsView({ seed, difficulty, size, onReady, onFinish, locked, h
 }
 
 function Tile({ size, symbol, faceUp, found, peeked, onPress }: { size: number; symbol: string; faceUp: boolean; found: boolean; peeked: boolean; onPress: () => void }) {
+  const { pairs } = useSkin()
+  const styles = useStyles()
   const flip = useSharedValue(0)
   useEffect(() => {
     flip.value = withTiming(faceUp ? 1 : 0, { duration: 180 })
@@ -87,7 +90,7 @@ function Tile({ size, symbol, faceUp, found, peeked, onPress }: { size: number; 
   return (
     <Pressable onPress={onPress} style={box}>
       <Animated.View style={[StyleSheet.absoluteFill, styles.back, box, back]}>
-        <Text style={{ fontSize: size * 0.36 }}>🔭</Text>
+        <Text style={{ fontSize: size * 0.36 }}>{pairs.back}</Text>
       </Animated.View>
       <Animated.View style={[StyleSheet.absoluteFill, styles.front, box, found && styles.found, peeked && styles.peeked, front]}>
         <Text style={{ fontSize: size * 0.5 }}>{symbol}</Text>
@@ -96,10 +99,12 @@ function Tile({ size, symbol, faceUp, found, peeked, onPress }: { size: number; 
   )
 }
 
-const styles = StyleSheet.create({
-  hint: { color: colors.muted, fontSize: 13 },
-  back: { backgroundColor: '#164A73', borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  front: { backgroundColor: '#F4E6C4', borderWidth: 2, borderColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
-  found: { backgroundColor: '#CFEFD9', borderColor: colors.good },
-  peeked: { borderColor: colors.gold, borderWidth: 3, backgroundColor: '#FFF3C4' },
-})
+const useStyles = makeStyleHook((c, skin) =>
+  StyleSheet.create({
+  hint: { color: c.muted, fontSize: 13 },
+  back: { backgroundColor: skin.pairs.backColor, borderWidth: 2, borderColor: c.border, alignItems: 'center', justifyContent: 'center' },
+  front: { backgroundColor: skin.pairs.frontColor, borderWidth: 2, borderColor: c.gold, alignItems: 'center', justifyContent: 'center' },
+  found: { backgroundColor: '#CFEFD9', borderColor: c.good },
+  peeked: { borderColor: c.gold, borderWidth: 3, backgroundColor: '#FFF3C4' },
+}),
+)

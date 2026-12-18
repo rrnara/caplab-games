@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import Animated, { FadeInDown, FadeIn } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import {
@@ -19,7 +20,9 @@ import {
   type Quality,
 } from 'src/common/core/captain'
 import { colorOf, colors, displayName, gold } from 'src/theme'
-import { PuzzleHost, QUALITY_LABEL } from './puzzles/PuzzleHost'
+import { PuzzleHost, QUALITY_LABEL } from 'src/common/ui/puzzles/PuzzleHost'
+import { CoachTip, useTips } from './Guide'
+import { TIPS } from 'src/game/guide'
 import { Button } from './ui'
 
 interface Props {
@@ -34,7 +37,10 @@ export function DuelScreen({ game, busy, dispatch }: Props) {
   const visible = (ph.kind === 'duel' || ph.kind === 'duelOver') && [ph.attackerId, ph.defenderId].some((id) => !playerById(game, id).persona)
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen">
-      {visible ? <DuelBody game={game} busy={busy} dispatch={dispatch} /> : null}
+      {/* Gestures inside a Modal need their own root on Android. */}
+      <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
+        {visible ? <DuelBody game={game} busy={busy} dispatch={dispatch} /> : null}
+      </GestureHandlerRootView>
     </Modal>
   )
 }
@@ -134,6 +140,7 @@ function ExchangeRow({ n, ex, a, d }: { n: number; ex: Exchange; a: Player; d: P
 function YourMove({ game, me, busy, dispatch, width }: { game: GameState; me: Player; busy: boolean; dispatch: (a: Action) => void; width: number }) {
   const ph = game.phase
   const [pick, setPick] = useState<string | null>(null)
+  const tips = useTips()
   if (ph.kind !== 'duel') return null
   const attacking = !ph.attack
   const cards = playable(me, attacking ? 'weapon' : 'shield', attacking ? ph.usedA : ph.usedD)
@@ -159,8 +166,10 @@ function YourMove({ game, me, busy, dispatch, width }: { game: GameState; me: Pl
   }
 
   const tribute = Math.round(me.gold * TUNING.surrenderTribute)
+  const tipKey = attacking ? 'duelAttack' : 'duelDefend'
   return (
     <Animated.View entering={FadeIn} style={{ gap: 10 }}>
+      {tips.isNew(tipKey) ? <CoachTip key={tipKey} tip={TIPS[tipKey]} onDismiss={() => tips.dismiss(tipKey)} /> : null}
       <Text style={styles.prompt}>
         {others ? `${me.name}: ` : ''}
         {attacking ? `Exchange ${ph.exchange}: choose your weapon` : `Exchange ${ph.exchange}: choose your defence`}

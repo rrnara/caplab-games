@@ -1,4 +1,5 @@
 // Computer captains: utility scoring shaped by persona traits. Deterministic per decision.
+import { plannedLength } from '../goal'
 import { PERSONAS, type Traits } from '../personas'
 import { createRng, deriveSeed, type Rng } from '../rng'
 import { CARDS, TUNING } from './config'
@@ -14,22 +15,18 @@ import {
   routesFrom,
   otherEnd,
 } from './engine'
-import { botQuality } from './puzzles'
+import { botOdds, botQuality, puzzleSkill } from '../puzzles'
 import type { Action, CardDef, GameState, Offer, Player, Quality } from './types'
+
+/** Rounds to plan for. A race only ends at its target, so there are always a few rounds left. */
+const horizon = (s: GameState) => (s.settings.goal?.mode === 'race' ? Math.max(plannedLength(s.settings.rounds, s.settings.goal), s.round + 2) : s.settings.rounds)
 
 const traitsOf = (p: Player): Traits => PERSONAS[p.persona ?? 'lion'].traits
 
-/** Puzzle skill: careful, crafty captains solve better; reckless ones fumble more. */
-export const puzzleSkill = (t: Traits) => Math.min(1, Math.max(0, 0.5 + 0.3 * (t.defensiveness - t.riskTolerance) + 0.3 * (t.guile - 0.5)))
-
 /** Average quality multiplier at a difficulty for a given skill (for planning). */
 function expectedMult(difficulty: 1 | 2 | 3, skill: number) {
-  const odds: Record<number, [number, number]> = { 1: [0.4, 0.5], 2: [0.28, 0.5], 3: [0.18, 0.47] }
-  const [c, o] = odds[difficulty]
-  const shift = (skill - 0.5) * 0.3
-  const pc = c + shift
-  const pm = Math.max(0.03, 1 - c - o - shift)
-  return pc * TUNING.qualityMult.crit + (1 - pc - pm) * TUNING.qualityMult.ok + pm * TUNING.qualityMult.miss
+  const o = botOdds(difficulty, skill)
+  return o.crit * TUNING.qualityMult.crit + o.ok * TUNING.qualityMult.ok + o.miss * TUNING.qualityMult.miss
 }
 
 export function chooseBotAction(s: GameState): Action {
@@ -62,7 +59,7 @@ function choosePort(s: GameState, p: Player, t: Traits, rng: Rng): Action {
   const ph = s.phase
   if (ph.kind !== 'port' || p.at.kind !== 'port') throw new Error('not in port')
   const here = p.at.port
-  const late = s.round >= s.settings.rounds - 2
+  const late = s.round >= horizon(s) - 2
 
   // Patch up first if the hull is getting thin.
   const want = 0.45 + 0.45 * t.defensiveness
@@ -75,7 +72,7 @@ function choosePort(s: GameState, p: Player, t: Traits, rng: Rng): Action {
   for (const c of ph.cargo) {
     if (c.size > holdFree(p)) continue
     const detour = anchor ? distance(s, anchor, c.to) : 0
-    const roundsLeft = s.settings.rounds - s.round
+    const roundsLeft = horizon(s) - s.round
     const trip = distance(s, here, c.to)
     if (trip / 4 > roundsLeft * 1.1) continue
     const score = c.reward - detour * (6 - 3 * t.economicFocus)
@@ -115,7 +112,7 @@ function canAfford(p: Player, o: Offer) {
 }
 
 function offerUtility(o: Offer, t: Traits, s: GameState): number {
-  const early = 1 - s.round / s.settings.rounds
+  const early = 1 - s.round / horizon(s)
   if (o.kind === 'upgrade') {
     const base = o.upgrade === 'hold' ? 0.9 * (0.5 + t.economicFocus) : o.upgrade === 'speed' ? 0.8 * (0.5 + t.economicFocus) : 0.8 * (0.4 + t.defensiveness)
     return base * (0.4 + early)

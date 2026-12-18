@@ -35,7 +35,7 @@ import {
   slide,
   type Dir,
   type FusePuzzle,
-} from './puzzles'
+} from '../puzzles'
 import type { Difficulty, GameState } from './types'
 
 const bots = () => [

@@ -1,20 +1,24 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { chooseBotAction } from './bot'
-import { BOARDS } from './config'
+import { BOARDS, TUNING } from './config'
 import { reactionFor } from './reactions'
 import {
   actingPlayer,
   applyAction,
   createGame,
-  findOwner,
   legalActions,
   ipoCandidates,
   netWorth,
   ownerShare,
   stakesOf,
+  takeoverOutcome,
+  findOwner,
+  isGuarded,
+  bidTargets,
+  hintsAffordable,
 } from './engine'
-import type { Action, GameState } from './types'
+import type { Action, GameState, Quality } from './types'
 
 type Policy = (s: GameState, actions: Action[]) => Action
 
@@ -386,4 +390,102 @@ test('an IPO reprices by risk, sells a float for cash, and only once', () => {
   assert.ok(spread(swings[1]) < spread(swings[2]) && spread(swings[2]) < spread(swings[3]), 'riskier IPOs swing wider')
   assert.ok(swings[3].some((x) => x < 0), 'risky IPOs can flop')
   assert.ok(swings[1].every((x) => x >= 0), 'safe IPOs never flop')
+})
+
+/** Play bots until a phase of this kind comes up (or the game ends). */
+function botsUntil(seedFrom: number, kind: GameState['phase']['kind'], tries = 300): GameState | null {
+  for (let seed = seedFrom; seed < seedFrom + tries; seed++) {
+    let s = createGame({ players: bots(), seed })
+    while (s.phase.kind !== 'gameOver' && s.phase.kind !== kind) s = applyAction(s, chooseBotAction(s))
+    if (s.phase.kind === kind) return s
+  }
+  return null
+}
+
+const totalCash = (s: GameState) => s.players.reduce((n, p) => n + p.cash, 0)
+
+test('takeover results follow the grade margin', () => {
+  assert.equal(takeoverOutcome('crit', 'miss'), 'takeover')
+  assert.equal(takeoverOutcome('crit', 'ok'), 'stake')
+  assert.equal(takeoverOutcome('ok', 'miss'), 'stake')
+  assert.equal(takeoverOutcome('ok', 'ok'), 'defended')
+  assert.equal(takeoverOutcome('miss', 'ok'), 'backfire')
+  assert.equal(takeoverOutcome('miss', 'crit'), 'backfire')
+})
+
+test('a refused bid can turn hostile: each outcome moves the company and cash correctly', () => {
+  const start = botsUntil(0, 'hostileChoice')
+  assert.ok(start, 'no refused bid found')
+  const ph0 = start.phase
+  assert.ok(ph0.kind === 'hostileChoice')
+  assert.equal(actingPlayer(start).id, ph0.bidderId)
+  const cases: [Quality, Quality, string][] = [
+    ['crit', 'miss', 'takeover'],
+    ['ok', 'miss', 'stake'],
+    ['ok', 'ok', 'defended'],
+    ['miss', 'crit', 'backfire'],
+  ]
+  for (const [a, d, want] of cases) {
+    let s: GameState = applyAction(start, { type: 'goHostile' })
+    assert.equal(s.phase.kind, 'takeover')
+    assert.equal(actingPlayer(s).id, ph0.bidderId, 'raider plays first')
+    s = applyAction(s, { type: 'takeoverPlay', quality: a })
+    assert.equal(actingPlayer(s).id, ph0.ownerId, 'then the owner defends')
+    const before = s
+    const value = findOwner(before, ph0.companyId)!.holding.value
+    s = applyAction(s, { type: 'takeoverPlay', quality: d })
+    assert.ok(s.phase.kind === 'takeoverOver')
+    assert.equal(s.phase.outcome, want)
+    const owner: NonNullable<ReturnType<typeof findOwner>> = findOwner(s, ph0.companyId)!
+    const bidder = s.players.find((p) => p.id === ph0.bidderId)!
+    if (want === 'takeover') assert.equal(owner.owner.id, ph0.bidderId)
+    else {
+      assert.equal(owner.owner.id, ph0.ownerId)
+      assert.ok(isGuarded(s, owner.holding), 'a defended company is off the market for a while')
+      assert.ok(!bidTargets(s, bidder).some((o) => o.holding.companyId === ph0.companyId))
+    }
+    if (want === 'stake') assert.ok(owner.holding.stakes.some((x) => x.playerId === ph0.bidderId))
+    // Money only leaves the players for legal fees (paid to the bank) on a tie.
+    const fee: number = want === 'defended' ? Math.round(value * TUNING.hostile.fee) : 0
+    assert.equal(totalCash(before) - totalCash(s), fee)
+    s = applyAction(s, { type: 'ack' })
+    assert.notEqual(s.phase.kind, 'takeoverOver')
+  }
+  // Walking away just ends the turn.
+  assert.notEqual(applyAction(start, { type: 'pass' }).phase.kind, 'takeover')
+})
+
+test('negotiating a funding round: a discount, or the founders walk', () => {
+  const start = botsUntil(0, 'stakeOffer')
+  assert.ok(start && start.phase.kind === 'stakeOffer')
+  const { price, companyId } = start.phase
+  const buyer = actingPlayer(start).id
+  for (const q of ['crit', 'ok', 'miss'] as Quality[]) {
+    let s = applyAction(start, { type: 'negotiate' })
+    assert.equal(s.phase.kind, 'negotiation')
+    const cash = actingPlayer(s).cash
+    s = applyAction(s, { type: 'negotiatePlay', quality: q })
+    const me = s.players.find((p) => p.id === buyer)!
+    const stake = findOwner(s, companyId)!.holding.stakes.find((x) => x.playerId === buyer)
+    if (q === 'miss') {
+      assert.ok(!stake)
+      assert.equal(me.cash, cash)
+    } else {
+      assert.ok(stake)
+      assert.equal(cash - me.cash, Math.round(price * (1 - TUNING.negotiate[q])))
+    }
+  }
+})
+
+test('puzzle hints cost cash, and only what the player can afford', () => {
+  const start = botsUntil(0, 'stakeOffer')!
+  const s = applyAction(start, { type: 'negotiate' })
+  const cash = actingPlayer(s).cash
+  const paid = applyAction(s, { type: 'negotiatePlay', quality: 'miss', hints: 2 })
+  assert.equal(cash - paid.players.find((p) => p.id === actingPlayer(s).id)!.cash, 2 * TUNING.hintCost)
+  assert.throws(() => applyAction(s, { type: 'negotiatePlay', quality: 'ok', hints: TUNING.maxHints + 1 }))
+  const broke: GameState = JSON.parse(JSON.stringify(s))
+  actingPlayer(broke).cash = TUNING.hintCost - 1
+  assert.equal(hintsAffordable(actingPlayer(broke)), 0)
+  assert.throws(() => applyAction(broke, { type: 'negotiatePlay', quality: 'ok', hints: 1 }))
 })

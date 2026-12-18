@@ -7,7 +7,9 @@ import {
   buyoutPrice,
   companyValue,
   currentPlayer,
+  dealPuzzle,
   findOwner,
+  hostileStakePct,
   hits,
   ipoCandidates,
   ipoFloatFor,
@@ -29,7 +31,8 @@ import {
   type GameState,
   type Player,
 } from 'src/common/core/capital'
-import { swingText } from './PitchScreen'
+import { NegotiateButton, swingText } from './PitchScreen'
+import { CAPITAL_SKIN } from 'src/game/puzzleSkin'
 import { colorOf, colors, displayName, money, ownerColor, pct } from 'src/theme'
 import { Button, Card, Pips } from './ui'
 
@@ -117,9 +120,49 @@ export function ActionPanel({ game, busy, dispatch, onOpenPitch, onOpenBank }: P
             />
             <Button style={styles.flex} label="Pass" color={colors.muted} disabled={busy} onPress={() => dispatch({ type: 'pass' })} />
           </View>
+          <NegotiateButton game={game} price={phase.price} cash={p.cash} busy={busy} dispatch={dispatch} flush />
         </Animated.View>
       )
     }
+
+    case 'hostileChoice': {
+      const c = game.companies[phase.companyId]
+      const owner = playerById(game, phase.ownerId)
+      const h = owner.holdings.find((x) => x.companyId === c.id)!
+      const { puzzle, difficulty } = dealPuzzle(game, c.id)
+      const pz = CAPITAL_SKIN.names[puzzle]
+      const stake = hostileStakePct(h)
+      return (
+        <Animated.View entering={FadeIn} style={styles.gap}>
+          {handoff}
+          <CompanyCard game={game} company={c} title={`🚫 ${displayName(owner)} refused your bid`} />
+          <Card style={{ borderColor: colors.bad }}>
+            <Text style={styles.cardTitle}>⚔️ Go hostile?</Text>
+            <Text style={styles.hint}>
+              Fight for the shareholders' votes: you both solve {pz.emoji} {pz.name} {'★'.repeat(difficulty)}, you first. Out-solve{' '}
+              {owner.name} by two grades to buy {c.name} at its value ({money(Math.round(h.value * ownerShare(h)))}, no premium)
+              {stake >= 0.05 ? `; by one grade for a ${pct(stake)} stake (${money(Math.round(h.value * stake))})` : ''}. A tie costs you{' '}
+              {money(Math.round(h.value * TUNING.hostile.fee))} in fees; if they beat you, you pay them a{' '}
+              {money(Math.round(h.value * TUNING.hostile.breakFee))} break fee.
+            </Text>
+          </Card>
+          <View style={styles.row}>
+            <Button style={styles.flex} label="Go hostile ⚔️" color={colors.bad} disabled={busy} onPress={() => dispatch({ type: 'goHostile' })} />
+            <Button style={styles.flex} label="Walk away" color={colors.muted} disabled={busy} onPress={() => dispatch({ type: 'pass' })} />
+          </View>
+        </Animated.View>
+      )
+    }
+
+    case 'negotiation':
+    case 'takeover':
+    case 'takeoverOver':
+      // Played full screen in the DealScreen.
+      return (
+        <Card>
+          <Text style={styles.cardTitle}>{phase.kind === 'negotiation' ? '🤝 Negotiating…' : '⚔️ Takeover battle under way…'}</Text>
+        </Card>
+      )
 
     case 'exchange': {
       const targets = bidTargets(game, p)
@@ -199,7 +242,8 @@ export function ActionPanel({ game, busy, dispatch, onOpenPitch, onOpenBank }: P
           <CompanyCard game={game} company={c} title={`🏛️ ${displayName(bidder)} wants to buy`} />
           <Text style={styles.hint}>
             They offer {money(phase.price)} for your {ownerShare(h) < 1 ? `${pct(ownerShare(h))} ` : ''}share. It counts for{' '}
-            {money(yours)} in your net worth now, but it would keep growing and paying out.
+            {money(yours)} in your net worth now, but it would keep growing and paying out. Refuse, and they may try a hostile
+            takeover: a puzzle duel where you could lose it at plain value, or win a break fee.
           </Text>
           <View style={styles.row}>
             <Button style={styles.flex} label={`Sell ${money(phase.price)}`} color={colors.good} disabled={busy} onPress={() => dispatch({ type: 'acceptBid' })} />
@@ -392,6 +436,18 @@ function BotTurn({ game }: { game: GameState }) {
     case 'buyoutResponse':
       doing = `is considering ${playerById(game, phase.bidderId).persona ? 'the' : 'your'} ${money(phase.price)} offer…`
       detail = <CompanyCard game={game} company={game.companies[phase.companyId]} title="🏛️ Takeover bid" />
+      break
+    case 'hostileChoice':
+      doing = `was refused. Will they go hostile on ${game.companies[phase.companyId].name}?`
+      break
+    case 'takeover':
+      doing = phase.raider ? 'is defending against a hostile takeover…' : `is launching a hostile takeover of ${game.companies[phase.companyId].name}…`
+      break
+    case 'takeoverOver':
+      doing = 'is counting the votes…'
+      break
+    case 'negotiation':
+      doing = `is haggling over ${game.companies[phase.companyId].name}…`
       break
     case 'tipoff':
       doing = 'heard a rumour… will they report someone?'

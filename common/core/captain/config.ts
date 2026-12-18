@@ -36,7 +36,7 @@ export const TUNING = {
   /** Share of upgrade and card prices counted in net worth; cargo counts at this share of its reward. */
   assetValue: 0.5,
   cargoValue: 0.5,
-  /** Gold per puzzle hint in a raid or sea challenge (practice is free), and the most per puzzle. */
+  /** Gold per puzzle hint in a raid or sea challenge, and the most per puzzle. */
   hintCost: 20,
   maxHints: 3,
 }

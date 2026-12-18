@@ -4,11 +4,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
-import { makeReef, reefHint, slide, type Dir } from 'src/common/core/captain'
-import { colors } from 'src/theme'
+import { makeReef, reefHint, slide, type Dir } from '../../core/puzzles'
+import { makeStyleHook, useSkin } from './skin'
 import type { PuzzleViewProps } from './PuzzleHost'
 
 export function ReefView({ seed, difficulty, size, onReady, onFinish, locked, hints }: PuzzleViewProps) {
+  const styles = useStyles()
+  const { reef } = useSkin()
   const p = useMemo(() => makeReef(seed, difficulty), [seed, difficulty])
   const [pos, setPos] = useState(p.start)
   const [moves, setMoves] = useState(0)
@@ -74,11 +76,11 @@ export function ReefView({ seed, difficulty, size, onReady, onFinish, locked, hi
         <View style={[styles.grid, { width: cell * p.w, height: cell * p.h }]}>
           {p.rocks.map((rock, i) => (
             <View key={i} style={[styles.cell, { width: cell, height: cell }, rock && styles.rockCell]}>
-              {rock ? <Text style={{ fontSize: cell * 0.55 }}>🪨</Text> : i === p.goal ? <Text style={{ fontSize: cell * 0.55 }}>🚩</Text> : null}
+              {rock ? <Text style={{ fontSize: cell * 0.55 }}>{reef.block}</Text> : i === p.goal ? <Text style={{ fontSize: cell * 0.55 }}>{reef.goal}</Text> : null}
             </View>
           ))}
           <Animated.View style={[styles.ship, { width: cell, height: cell }, shipStyle]}>
-            <Text style={{ fontSize: cell * 0.6 }}>⛵</Text>
+            <Text style={{ fontSize: cell * 0.6 }}>{reef.mover}</Text>
             {hint !== null ? <Text style={[styles.shipHint, { fontSize: cell * 0.4 }]}>{['⬆️', '➡️', '⬇️', '⬅️'][hint]}</Text> : null}
           </Animated.View>
         </View>
@@ -104,6 +106,7 @@ export function ReefView({ seed, difficulty, size, onReady, onFinish, locked, hi
 }
 
 function Arrow({ label, lit, onPress }: { label: string; lit?: boolean; onPress: () => void }) {
+  const styles = useStyles()
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.arrow, lit && styles.arrowLit, pressed && { opacity: 0.6 }]}>
       <Text style={[styles.arrowText, lit && { color: '#1A1A1A' }]}>{label}</Text>
@@ -111,17 +114,19 @@ function Arrow({ label, lit, onPress }: { label: string; lit?: boolean; onPress:
   )
 }
 
-const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', backgroundColor: '#0F4C75', borderRadius: 10, overflow: 'hidden' },
-  cell: { alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: '#1B5F8C' },
-  rockCell: { backgroundColor: '#0A3654' },
+const useStyles = makeStyleHook((c, skin) =>
+  StyleSheet.create({
+  grid: { flexDirection: 'row', flexWrap: 'wrap', backgroundColor: skin.reef.water, borderRadius: 10, overflow: 'hidden' },
+  cell: { alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: skin.reef.line },
+  rockCell: { backgroundColor: skin.reef.blockCell },
   ship: { position: 'absolute', left: 0, top: 0, alignItems: 'center', justifyContent: 'center' },
   shipHint: { position: 'absolute', top: -2, right: -2 },
   controls: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  moves: { color: colors.muted, fontSize: 13, width: 96 },
+  moves: { color: c.muted, fontSize: 13, width: 96 },
   pad: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  arrow: { width: 42, height: 36, borderRadius: 10, backgroundColor: colors.panelHi, alignItems: 'center', justifyContent: 'center' },
-  arrowLit: { backgroundColor: colors.gold },
-  arrowText: { color: colors.text, fontSize: 16, fontWeight: '900' },
-  reset: { color: colors.gold, fontWeight: '800', width: 70 },
-})
+  arrow: { width: 42, height: 36, borderRadius: 10, backgroundColor: c.panelHi, alignItems: 'center', justifyContent: 'center' },
+  arrowLit: { backgroundColor: c.gold },
+  arrowText: { color: c.text, fontSize: 16, fontWeight: '900' },
+  reset: { color: c.gold, fontWeight: '800', width: 70 },
+}),
+)

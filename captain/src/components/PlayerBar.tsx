@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { netWorth, type GameState } from 'src/common/core/captain'
 import { colorOf, colors, displayName, gold } from 'src/theme'
 
-/** One chip per captain: worth, gold, hull and cargo at a glance. */
+/** One chip per captain: fleet value (the score), hull, gold in hand and cargo at a glance. */
 export function PlayerBar({ game, activeId }: { game: GameState; activeId: string }) {
   return (
     <View style={styles.row}>
@@ -15,12 +15,14 @@ export function PlayerBar({ game, activeId }: { game: GameState; activeId: strin
             <Text style={[styles.name, { color: c }]} numberOfLines={1}>
               {displayName(p)}
             </Text>
-            <Text style={styles.worth}>{gold(netWorth(game, p))}</Text>
+            <Text style={styles.worth}>
+              {gold(netWorth(game, p))} <Text style={styles.caption}>value</Text>
+            </Text>
             <View style={styles.hullTrack}>
               <View style={[styles.hullBar, { width: `${hull * 100}%`, backgroundColor: hull > 0.5 ? colors.good : hull > 0.25 ? colors.warn : colors.bad }]} />
             </View>
             <Text style={styles.meta} numberOfLines={1}>
-              💰{p.gold} {p.cargo.map((x) => x.emoji).join('') || '📦–'}
+              💰{gold(p.gold)} {p.cargo.map((x) => x.emoji).join('') || '📦–'}
             </Text>
           </View>
         )
@@ -37,4 +39,5 @@ const styles = StyleSheet.create({
   hullTrack: { height: 5, borderRadius: 3, backgroundColor: colors.border, overflow: 'hidden' },
   hullBar: { height: 5 },
   meta: { color: colors.muted, fontSize: 11 },
+  caption: { color: colors.muted, fontSize: 11, fontWeight: '700' },
 })

@@ -36,6 +36,9 @@ async function boardFor(seed: number, daily: boolean): Promise<string> {
   return daily || pref === 'random' ? BOARDS[(seed >>> 3) % BOARDS.length].id : boardById(pref).id
 }
 
+/** The player's goal for ordinary games. Daily and the rival ladder keep the standard rules. */
+const chosenGoal = async () => (await loadPrefs()).gameGoal
+
 export const boardOf = (game: GameState) => boardById(game.settings.boardId)
 
 export async function startGame(start: StartKind): Promise<SavedGame> {
@@ -43,7 +46,7 @@ export async function startGame(start: StartKind): Promise<SavedGame> {
   switch (start.kind) {
     case 'solo': {
       const seed = randomSeed()
-      saved = { game: createGame({ players: withRivals(['You'], seed), seed, board: await boardFor(seed, false) }), dailyDate: null }
+      saved = { game: createGame({ players: withRivals(['You'], seed), seed, board: await boardFor(seed, false), goal: await chosenGoal() }), dailyDate: null }
       break
     }
     case 'daily': {
@@ -65,7 +68,7 @@ export async function startGame(start: StartKind): Promise<SavedGame> {
     }
     case 'passAndPlay': {
       const seed = randomSeed()
-      saved = { game: createGame({ players: withRivals(start.names, seed), seed, board: await boardFor(seed, false) }), dailyDate: null }
+      saved = { game: createGame({ players: withRivals(start.names, seed), seed, board: await boardFor(seed, false), goal: await chosenGoal() }), dailyDate: null }
       break
     }
   }

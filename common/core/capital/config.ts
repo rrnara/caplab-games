@@ -1,4 +1,4 @@
-import type { Contract, Headline, Level, Sector, Settings, ValueCard } from './types'
+import type { Contract, Headline, Level, PuzzleKind, Sector, Settings, ValueCard } from './types'
 
 export const DEFAULT_SETTINGS: Settings = {
   startingCash: 1500,
@@ -91,6 +91,23 @@ export const TUNING = {
   maxOutsideStake: 0.5,
   /** Stake price = share of the company's net-worth value × this. */
   stakePremium: 1.1,
+
+  /** Hostile takeover, by how much the raider out-solves the owner (grades: critical 2, solid 1, fumble 0). */
+  hostile: {
+    /** Won by 1: the raider buys this stake at plain value (capped by the room left for outside investors). */
+    stakePct: 0.25,
+    /** A tie: the raider pays this share of the company's value to the bank in legal fees. */
+    fee: 0.05,
+    /** Lost: the raider pays the owner this share of the company's value. */
+    breakFee: 0.1,
+    /** A company that fights off a takeover can't be bid for again for this many market rounds. */
+    guardRounds: 1,
+  },
+  /** Funding-round negotiation: discount off the asking price by result (a fumble ends the deal). */
+  negotiate: { crit: 0.25, ok: 0.1 },
+  /** Cash per puzzle hint, and the most per puzzle. */
+  hintCost: 50,
+  maxHints: 3,
   /** Buyout bid = owner's share of the company's full (undiscounted) value × this. */
   buyoutPremium: 1.5,
   /** Selling to the market (on the Exchange or to cover a debt) fetches this share of net-worth value. */
@@ -169,6 +186,16 @@ export const CRIME_CARDS: ValueCard[] = [
   { id: 'crime-suit-1', mult: 1, lawsuit: true },
   { id: 'crime-suit-2', mult: 1, lawsuit: true },
 ]
+
+/** Which puzzle each sector's deals are fought with. Difficulty follows the company's risk. */
+export const SECTOR_PUZZLE: Record<Sector, PuzzleKind> = {
+  tech: 'fuse',
+  industrial: 'fuse',
+  healthcare: 'reef',
+  energy: 'gunner',
+  media: 'flags',
+  retail: 'pairs',
+}
 
 const SECTOR_IDS: Sector[] = ['tech', 'retail', 'energy', 'industrial', 'healthcare', 'media']
 

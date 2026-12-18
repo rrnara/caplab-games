@@ -6,7 +6,8 @@
       "src/*": [
         "./src/*"
       ]
-    }
+    },
+    "preserveSymlinks": true
   },
   "exclude": [
     "node_modules",
