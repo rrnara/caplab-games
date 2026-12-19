@@ -196,6 +196,36 @@ Kingdoms are the strategic and emotional core of the game.
 - Async, turn-based, server-authoritative — same shared backend approach as Captain, reusing match state storage, turn notifications, and (critically here) server-side resolution of hidden garrison values so no client ever has access to information it shouldn't (this matters more for Capture than Captain, since the entire hidden-garrison/bluffing layer depends on the server being the sole source of truth for what's actually garrisoned where).
 - Good candidate to share the Weapon/Shield card combat module with Captain at the engineering level, reducing duplicate work across the two games.
 
+## 10a. As Built (v1)
+
+The offline v1 in `capture/` (engine in `common/core/capture/`) settles the open questions like this. Numbers live in `config.ts` and were tuned with `npm run sim:capture`.
+
+- **Players:** 2–4 (you plus 1–3 computer rulers, or pass-and-play). In two-player games the second ruler starts with +40g to offset moving second. With four, the two pairs of close capitals are seated two apart in turn order.
+- **Board:** hexes, radius 4 (61 squares; radius 5 for four rulers). Capitals sit in corners. Terrain is generated with the capitals' symmetry (120° turns for three, a half turn for two, a half turn plus a mirror for four), so every capital looks out on identical land. The dragon holds the centre, and there are always at least two sets of small perils.
+- **Movement:** roll a d6 and march up to that many squares. Your own land and open country cost 1 step per square; crossing rival land costs 2. Perils and capital walls block movement, but you can stop on them. Squares worth fighting for glow red. Landing-only capture. (A first version blocked rival land entirely. Playtesting found you rarely got a real shot at garrisons or capitals, mostly because the odds were hopeless. The change below fixed that.) An army camped on a rival capital can stay and keep up the siege.
+- **Resources:** gold only. Income per turn: farm 15, mine 25, capital 25, plain 0. Land score (the win measure): plain 1, farm 2, mine 3, capital 5.
+- **Defense:** terrain (plain 1, farm 2, mine 3, fallen capital 4), +1 if any neighbouring square has the same owner, plus the garrison's Shield. Support makes a realm's edges weak and its heartland strong. It was added because without it, bots traded plains back and forth endlessly.
+- **Raid:** needs 60% of the defense and takes 4 turns of the square's income (at least 30g). A miss costs nothing. **Conquer:** needs the full defense and takes the square plus 10g per land point. A failed conquest loses the weapon card (never the basic Shortbow). An unguarded square that even a fumble would take falls without a puzzle.
+- **Cards:** weapons Shortbow 2 (basic), Longsword 4, War Axe 5, Raiders 3 (double raid loot), Cavalry Charge 7, Battering Ram 5 (+4 vs walls), Trebuchet 9 (+3 vs walls). Shields Palisade 2, Stone Wall 3, Spiked Pit 3 (a failed attacker pays 40g), Shield Wall 5, Iron Gate 7. You start with a Longsword and a Palisade. The market offers 3 cards a turn.
+- **Garrisons:** any owned square, one Shield each, face-down, with an optional trap. Every card a ruler owns is listed publicly at the top of the screen, for deduction. Any attack reveals the garrison to everyone until its owner re-sets it. Scouting costs 40g and shows one garrison privately.
+- **Capitals:** walls start at 16 (max 30) and repair 2 a turn if not hit since the owner's last turn. Fortify adds 6 for 50g. A siege hit takes damage minus half the garrison's Shield off the walls. (Taking the full Shield made sieges hopeless without a Ram or Trebuchet.) At 0 the capital falls along with 25% of its founder's gold. A founder who wins their capital back gets 10 walls.
+- **Winning:** hold two capitals, or reach the land target (33 for three rulers, scaled ×1.2 for two and ×1.1 for four), or have the most land after 20 rounds. At the round cap the score is each ruler's land averaged over the final round's turns, which removed a last-mover edge (the last seat had been winning about half of three-player games). The shared goal picker (Classic / Race / Fixed length × length) works as in Captain and Capital. Fixed length has no early wins.
+- **Hidden information:** the engine state holds everything. Views use `garrisonView` / `knownGarrison`, the event log never names a garrison's card or trap, and pass-and-play shows a "pass the phone" cover before each person's turn. Bots use only public facts plus their own scouting.
+- **Sim (3 bots, standard):** about 41% of games end with a capital taken, 6% on land, and the rest at the round cap. There are about 5 sieges and 12 attacks on trapped squares per game. Seat win rates are 32/34/34.
+
+### v1.1: making it more fun
+
+Playtesting found v1 flat. Most of the time you watched rivals' turns, puzzles were rare (most conquests needed no fight), turns were bookkeeping, odds were opaque, and half the games ended at the round cap on a land count. Changes:
+
+- **Live defense against computer rulers.** When a bot attacks a person's garrison, the person solves their Shield's puzzle (each Shield now has one) and the grade scales the Shield (×1.3 / ×1 / ×0.5). In a siege, half of the scaled Shield is blocked. The trap still applies to the attacker. Between people, traps do all the defending, as decided in §6.3. Puzzles per player roughly double, and being attacked is now something you play rather than read about.
+- **Visible odds.** Red squares show your best chance: success for a conquest or peril, expected wall damage for a siege, a ✓ for an unguarded walk-in. It's computed from public facts, your scouting, every shield the owner might have hidden, and your own puzzle record (`attackChance`, `bestShot`). The attack screen shows the chance for each weapon.
+- **Shorter, faster games.** Standard length is 12 rounds. A claim also takes the open plains next to it. Bots move faster, and a "While you waited" card sums up what rivals did to you, with a siege alert if your capital was hit.
+- **A board worth fighting over.** One set of 🗼 watchtowers (2 land, +10g a turn, +1 to every roll for their owner, up to +2). The dragon now prowls to a neighbouring open square each round, scorching farmland, and pays 150g plus a legendary card. Haunted ruins pay a rare card.
+- **Less menu work.** The market only offers cards on a turn you gained land (a claim, a conquest or a peril). The garrison sheet pre-selects a suggested trap ("⭐ Tigra fumbles this", from `suggestTrap`, which bots use too) and shows each Shield's defense puzzle.
+- **Capital drama.** A capital is worth 8 land. Walls start at 12 (max 24, and a founder who retakes their capital gets 8), and every ruler's walls are drawn as bars at the top. Landing the final blow adds a 100g bounty from the bank.
+- **Feedback.** Attack results burst over the square (🏴 +60g, ⚔️ Taken!, 🏰 −6, 🛡️ Held!), and there's a warning buzz when a rival hits your land.
+- **Retuned (3 bots, standard):** about 50% of games end with a capital taken, 15% on the land target (now 39), and 35% at round 12. Seats split 35/34/31. In two-player games the second ruler starts with +60g.
+
 ## 11. Monetization
 
 - Interstitial ads between matches / at major milestones (a Kingdom captured, game end).

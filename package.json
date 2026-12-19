@@ -5,7 +5,8 @@
     "test": "tsx --test 'common/**/*.test.ts'",
     "typecheck": "tsc -p common/tsconfig.json",
     "sim:capital": "tsx common/scripts/capital-sim.ts",
-    "sim:captain": "tsx common/scripts/captain-bots.ts"
+    "sim:captain": "tsx common/scripts/captain-bots.ts",
+    "sim:capture": "tsx common/scripts/capture-bots.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.1",

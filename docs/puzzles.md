@@ -164,13 +164,13 @@ The same five puzzles, dressed for a medieval kingdom:
 | 🎯 Gunner's Eye | 🏹 Archer's Eye | Loose as the 🐺 target crosses the band |
 | 🔭 Spyglass Pairs | 🗝️ Armory | Match the weapons and shields |
 
-Capture's defense is never live — the owner isn't present when their garrison is attacked — so the puzzle only ever involves the attacker:
+Capture's garrisons are placed in advance, so their owner usually isn't there when they're attacked. The exception: when a computer ruler attacks a person's garrison in an offline game, that person defends live, solving their Shield's own puzzle (Palisade Armory ★, Stone Wall Heraldry ★, Spiked Pit Archer's Eye ★★, Shield Wall Mountain Pass ★★, Iron Gate Sapper's Fuse ★★★). The grade scales the Shield (×1.3 / ×1 / ×0.5). The trap still applies to the attacker. Between people (pass-and-play, and later online), the trap does all the defending:
 
-- **Garrisoned squares set a trap, not a live defense.** When placing or reinforcing a garrison, the owner picks the puzzle kind and difficulty (★ free, ★★/★★★ cost Gold) that any attacker of that square must solve. The owner never solves anything themselves; their skill is choosing a trap that suits what they know about likely attackers, from each player's public puzzle-grade history.
+- **Garrisoned squares set a trap, not a live defense.** When placing or reinforcing a garrison, the owner picks the puzzle kind and difficulty (★ free, ★★ 25g, ★★★ 50g) that any attacker of that square must solve. The owner never solves anything themselves; their skill is choosing a trap that suits what they know about likely attackers, from each player's public puzzle-grade history.
 - **Unguarded squares and Peril squares** use the Weapon card's own puzzle (or a fixed puzzle per Peril type — see below), at the card's or Peril's own difficulty, same as Captain.
 - **Kingdom sieges:** each hit on the Fortification pool is its own solve against the Kingdom's trap.
 - **Grading:** the same multipliers as Captain (🌟 Critical ×1.3 / ✅ Solid ×1 / 💢 Fumbled ×0.5), applied to the attacker's Weapon card.
-- **Traps go public once sprung** — the trap used in a resolved attack becomes visible to everyone, so an owner who wants to stay unpredictable re-sets it afterward (cost TBD — see Open Questions in the design doc).
+- **Traps go public once sprung** — the trap used in a resolved attack becomes visible to everyone, so an owner who wants to stay unpredictable re-sets it afterward (at the trap's normal price).
 - **Deduction stays clean:** a square's total Defense is still just base defense + the hidden Shield's value, exactly as in Captain and Capital's arsenal system. The trap only changes how well the attacker plays it — it never adds a second hidden term to Defense.
 - **Hints:** 💡 up to 3 per puzzle, paid in Gold, same as Captain.
 - **Computer players:** attackers draw a grade from `botOdds` at the trap's difficulty, adjusted for persona. Defenders (bots) pick the trap kind where the likeliest attacker's public history is weakest; thrifty personas pick cheaper difficulties, cunning ones spend on ★★★ for their best squares.
@@ -179,12 +179,12 @@ Full design rationale, and the other options considered before landing on traps,
 
 ### Peril puzzles
 
-| Peril | Puzzle |
-|---|---|
-| 🐉 Dragon's lair | Sapper's Fuse |
-| 🏔️ Avalanche pass | Mountain Pass |
-| 🏴 Bandit camp | Archer's Eye |
-| 🏚️ Haunted ruin | Armory |
+| Peril | Puzzle | Defense | Treasure |
+|---|---|---|---|
+| 🐉 Dragon (starts in the centre, moves each round) | Sapper's Fuse ★★★ | 9 | 150g + a legendary card |
+| 🏔️ Avalanche pass | Mountain Pass ★★ | 5 | 90g |
+| ⛺ Bandit camp | Archer's Eye ★ | 4 | 60g |
+| 🏚️ Haunted ruin | Armory ★★ | 6 | 40g + a rare card |
 
 ## In Capable
 

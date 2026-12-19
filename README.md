@@ -4,7 +4,7 @@ Phone games: **Capital**, **Captain**, **Captive** and **Capture**, plus **Capab
 
 ## Layout
 
-- `capital/`, `captain/`, `capable/` (and later `captive/`, `capture/`) — one Expo app per game, each published separately. Capable is offline-only and needs no Firebase.
+- `capital/`, `captain/`, `capture/`, `capable/` (and later `captive/`) — one Expo app per game, each published separately. Capable is offline-only and needs no Firebase.
 - `common/` — code and assets shared by the apps (see `common/README.md`). Each app links it as `src/common`.
 - `functions/` — Cloud Functions for online multiplayer later. The games are offline-first.
 
@@ -27,6 +27,7 @@ This repo reuses CapLab's staging project, `caplab-staging`. Two settings keep i
 npm install && npm test       # shared game logic tests (common/)
 npm run sim:capital           # Capital balance simulation
 npm run sim:captain           # Captain balance simulation (bot win rates, raids per game)
+npm run sim:capture -- 300 3  # Capture balance simulation (games, rulers): endings, seat and persona win rates
 npx tsx common/scripts/goal-bots.ts  # how long each game goal plays (Captain and Capital)
 cd functions && npm install && npm run build
 firebase emulators:start   # auth, functions, firestore, database
