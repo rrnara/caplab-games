@@ -7,7 +7,7 @@ import { createRng, deriveSeed, pickWeighted, rollDie, type Rng } from '../rng'
 import type { PersonaId } from '../personas'
 import { PUZZLE_KINDS } from '../puzzles'
 import { hexCoords, HEX_DIRS, makeBoard } from './board'
-import { BASIC_WEAPON, CARDS, DEFAULT_SETTINGS, DIFFICULTY, PERILS, STARTER_SHIELDS, STARTER_WEAPONS, TERRAIN_INFO, TUNING } from './config'
+import { BASIC_WEAPON, CARDS, DEFAULT_SETTINGS, DIFFICULTY, PERILS, realmById, STARTER_SHIELDS, STARTER_WEAPONS, TERRAIN_INFO, TUNING } from './config'
 import type {
   Action,
   AttackMode,
@@ -48,23 +48,29 @@ function withGoal(base: Settings, goal?: GameGoal): Settings {
 const forPlayers = (st: Settings, n: number): Settings =>
   st.landTarget === null ? st : { ...st, landTarget: Math.round(st.landTarget * TUNING.landByPlayers[n]) }
 
+/** Standard settings for a realm: its land target scaled for how rich its land is. */
+const realmSettings = (realm?: string): Settings => {
+  const r = realmById(realm)
+  return { ...DEFAULT_SETTINGS, realm: r.id, landTarget: DEFAULT_SETTINGS.landTarget === null ? null : Math.round(DEFAULT_SETTINGS.landTarget * r.landMult) }
+}
+
 /** Settings under a goal (for describing the choice before a game starts). */
-export const settingsForGoal = (goal: GameGoal, players = 3) => forPlayers(withGoal(DEFAULT_SETTINGS, goal), players)
+export const settingsForGoal = (goal: GameGoal, players = 3, realm?: string) => forPlayers(withGoal(realmSettings(realm), goal), players)
 
 const emptyHistory = (): Record<PuzzleKind, PuzzleRecord> =>
   Object.fromEntries(PUZZLE_KINDS.map((k) => [k, { crit: 0, ok: 0, miss: 0 }])) as Record<PuzzleKind, PuzzleRecord>
 
-export function createGame(opts: { players: PlayerSetup[]; seed: number; settings?: Partial<Settings>; goal?: GameGoal }): GameState {
+export function createGame(opts: { players: PlayerSetup[]; seed: number; realm?: string; settings?: Partial<Settings>; goal?: GameGoal }): GameState {
   const n = opts.players.length
   if (n < 2 || n > 4) throw new Error('Capture needs 2–4 rulers')
   const ids = opts.players.map((_, i) => `p${i}`)
   const radius = TUNING.radius[n]
-  const cells = makeBoard(deriveSeed(opts.seed, 'board'), radius, ids)
+  const cells = makeBoard(deriveSeed(opts.seed, 'board'), radius, ids, realmById(opts.realm))
   for (const c of cells) if (c.terrain === 'kingdom') c.fort = TUNING.fortStart
   const s: GameState = {
     version: 1,
     seed: opts.seed >>> 0,
-    settings: forPlayers(withGoal({ ...DEFAULT_SETTINGS, ...opts.settings }, opts.goal), n),
+    settings: forPlayers(withGoal({ ...realmSettings(opts.realm), ...opts.settings }, opts.goal), n),
     radius,
     cells,
     players: opts.players.map(

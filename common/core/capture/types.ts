@@ -202,6 +202,8 @@ export interface Settings {
   /** Holding two kingdoms wins on the spot. */
   kingdomWin: boolean
   goal?: GameGoal
+  /** Which realm (REALMS) the land comes from. Older saves have none: heartland. */
+  realm?: string
 }
 
 export interface GameState {

@@ -1,5 +1,5 @@
 // What a new ruler needs to know: the How to play pages, one-time tips, and the goal line.
-import { CARDS, PERILS, STARTER_SHIELDS, STARTER_WEAPONS, TUNING, type GameState } from 'src/common/core/capture'
+import { CARDS, PERILS, STARTER_SHIELDS, STARTER_WEAPONS, realmById, TUNING, type GameState } from 'src/common/core/capture'
 import { LegendRow, type GuidePage, type Tip } from 'src/components/Guide'
 import { gold, TERRAIN_COLOR } from 'src/theme'
 
@@ -112,6 +112,11 @@ export const TIPS: Record<string, Tip> = {
 }
 
 export function goalText(game: GameState) {
+  const r = realmById(game.settings.realm)
+  return `${r.emoji} ${r.name} · ${goalLine(game)}`
+}
+
+function goalLine(game: GameState) {
   const { rounds, landTarget, kingdomWin, goal } = game.settings
   if (!kingdomWin && landTarget === null) return `⏱️ Most land after ${rounds} rounds wins`
   const early = [kingdomWin ? 'hold 2 capitals' : '', landTarget !== null ? `reach ${landTarget} land` : ''].filter(Boolean).join(' or ')

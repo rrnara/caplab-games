@@ -1,0 +1,8 @@
+export * from './types'
+export * from './config'
+export * from './board'
+export * from './engine'
+export * from './deduce'
+export { chooseBotAction, scoreOptions } from './bot'
+export { PERSONAS, PERSONA_IDS, type PersonaId, type Persona } from '../personas'
+export { seedFromString } from '../rng'

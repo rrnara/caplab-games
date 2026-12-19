@@ -4,6 +4,7 @@ import { applyAction, chooseBotAction, createGame, landScore, PERSONA_IDS, type 
 
 const games = Number(process.argv[2] ?? 300)
 const players = Number(process.argv[3] ?? 3)
+const realm = process.argv[4]
 const wins: Record<string, number> = {}
 const seats: Record<string, number> = {}
 const seatWins: number[] = Array(players).fill(0)
@@ -18,7 +19,7 @@ let trapped = 0
 
 for (let g = 0; g < games; g++) {
   const ids = [...PERSONA_IDS].sort(() => Math.random() - 0.5).slice(0, players) as PersonaId[]
-  let s = createGame({ players: ids.map((id) => ({ name: id, persona: id })), seed: g * 7919 + 13 })
+  let s = createGame({ players: ids.map((id) => ({ name: id, persona: id })), seed: g * 7919 + 13, realm })
   let guard = 0
   while (s.phase.kind !== 'gameOver') {
     s = applyAction(s, chooseBotAction(s))
@@ -45,7 +46,7 @@ for (let g = 0; g < games; g++) {
 
 peak = peak.sort((a, b) => a - b)
 const pct = (n: number) => `${((n / games) * 100).toFixed(1)}%`
-console.log(`${games} ${players}-bot campaigns · avg ${(rounds / games).toFixed(1)} rounds, ${(turns / games).toFixed(0)} turns · winner land ${(topLand / games).toFixed(1)}`)
+console.log(`${games} ${players}-bot campaigns · ${realm ?? 'heartland'} · avg ${(rounds / games).toFixed(1)} rounds, ${(turns / games).toFixed(0)} turns · winner land ${(topLand / games).toFixed(1)}`)
 console.log(`Ended by: ${Object.entries(reasons).map(([k, v]) => `${k} ${pct(v)}`).join(' · ')}`)
 console.log(`Peak land: median ${peak[Math.floor(games / 2)]} · p90 ${peak[Math.floor(games * 0.9)]}`)
 console.log(`Seat wins: ${seatWins.map((w, i) => `p${i} ${pct(w)}`).join(' · ')}\n`)

@@ -2,6 +2,7 @@
 // rotational symmetry as the capitals (120° for 3 players, 180° for 2 and 4), so every capital
 // looks out on the same land.
 import { createRng, pickWeighted, type Rng } from '../rng'
+import { realmById, type RealmDef } from './config'
 import type { Cell, PerilKind, Terrain } from './types'
 
 export const HEX_DIRS: [number, number][] = [
@@ -50,7 +51,7 @@ export function neighbours(cells: Pick<Cell, 'q' | 'r'>[], index: number): numbe
 
 const SMALL_PERILS: PerilKind[] = ['avalanche', 'bandits', 'haunted']
 
-export function makeBoard(seed: number, radius: number, playerIds: string[]): Cell[] {
+export function makeBoard(seed: number, radius: number, playerIds: string[], realm: RealmDef = realmById(undefined)): Cell[] {
   const rng: Rng = createRng(seed)
   const n = playerIds.length
   const coords = hexCoords(radius)
@@ -107,21 +108,23 @@ export function makeBoard(seed: number, radius: number, playerIds: string[]): Ce
       set(group, pickWeighted<Terrain>(['plain', 'farm'], (t) => (t === 'plain' ? 2 : 1), rng))
       continue
     }
-    const t = pickWeighted<Terrain>(['plain', 'farm', 'mine', 'peril'], (x) => ({ plain: 42, farm: 26, mine: 13, peril: 12, tower: 0, kingdom: 0 })[x], rng)
+    const t = pickWeighted<Terrain>(['plain', 'farm', 'mine', 'peril'], (x) => ({ ...realm.weights, tower: 0, kingdom: 0 })[x], rng)
     set(group, t, t === 'peril' ? SMALL_PERILS[Math.floor(rng.next() * SMALL_PERILS.length)] : undefined)
   }
   // One set of watchtowers (one per capital, the same distance from each), out in the open.
   const centre = { q: 0, r: 0 }
-  for (let tries = 0; tries < 400; tries++) {
+  for (let sets = 0, tries = 0; sets < realm.towers && tries < 400; tries++) {
     const i = Math.floor(rng.next() * cells.length)
     const d = hexDistance(cells[i], centre)
     if (cells[i].terrain !== 'plain' || nearKingdom(i) || d < 2 || d >= radius) continue
+    // Two sets of towers keep apart.
+    if (cells.some((c) => c.terrain === 'tower' && hexDistance(c, cells[i]) < 2)) continue
     set(orbit(cells[i].q, cells[i].r), 'tower')
-    break
+    sets++
   }
   // Always at least two sets of small perils to fight.
   const orbitSize = n === 3 ? 3 : n === 2 ? 2 : 4
-  for (let tries = 0; tries < 200 && cells.filter((c) => c.terrain === 'peril').length < 1 + 2 * orbitSize; tries++) {
+  for (let tries = 0; tries < 200 && cells.filter((c) => c.terrain === 'peril').length < 1 + realm.perils * orbitSize; tries++) {
     const i = Math.floor(rng.next() * cells.length)
     if (cells[i].terrain !== 'plain' || nearKingdom(i)) continue
     set(orbit(cells[i].q, cells[i].r), 'peril', SMALL_PERILS[Math.floor(rng.next() * SMALL_PERILS.length)])

@@ -1,4 +1,4 @@
-import { createGame, PERSONA_IDS, seedFromString, type GameState, type PersonaId } from 'src/common/core/capture'
+import { createGame, PERSONA_IDS, REALMS, realmById, seedFromString, type GameState, type PersonaId } from 'src/common/core/capture'
 import { loadPrefs, saveGame, todayKey, type SavedGame } from './storage'
 
 export type StartKind = { kind: 'quick' } | { kind: 'daily' } | { kind: 'custom'; humans: string[]; rivals: number }
@@ -34,8 +34,12 @@ export async function startGame(start: StartKind): Promise<SavedGame> {
   // Daily: always two rivals and the standard rules, so everyone's campaign compares.
   const rivalCount = start.kind === 'custom' ? start.rivals : start.kind === 'daily' ? 2 : prefs.rivals
   const rivals = pickRivals(seed, rivalCount)
+  // Daily: the realm rotates with the date. Otherwise the player's pick, or a random one.
+  const pref = prefs.realm ?? 'random'
+  const realm = start.kind === 'daily' || pref === 'random' ? REALMS[(seed >>> 3) % REALMS.length].id : realmById(pref).id
   const game = createGame({
     seed,
+    realm,
     goal: start.kind === 'daily' ? undefined : prefs.goal,
     players: [...humans.map((name) => ({ name })), ...rivals.map((id) => ({ name: RIVAL_NAMES[id], persona: id }))],
   })
@@ -45,3 +49,5 @@ export async function startGame(start: StartKind): Promise<SavedGame> {
 }
 
 export const humans = (game: GameState) => game.players.filter((p) => !p.persona)
+
+export const realmOf = (game: GameState) => realmById(game.settings.realm)

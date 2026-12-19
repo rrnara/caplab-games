@@ -5,9 +5,10 @@ import Animated, { ZoomIn } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { landScore } from 'src/common/core/capture'
 import { GoalChooser } from 'src/components/GoalChooser'
+import { RealmPicker } from 'src/components/RealmPicker'
 import { Button, Card } from 'src/components/ui'
 import { GUIDE_VERSION } from 'src/game/guide'
-import { humans, startGame } from 'src/game/start'
+import { humans, realmOf, startGame } from 'src/game/start'
 import { loadGame, loadPrefs, loadStats, savePrefs, todayKey, type SavedGame, type Stats } from 'src/game/storage'
 import { colors } from 'src/theme'
 
@@ -55,10 +56,11 @@ export default function Home() {
           <Button
             big
             label="Continue campaign"
-            sub={`${saved.dailyDate ? 'Daily · ' : ''}round ${saved.game.round}${saved.game.settings.goal?.mode === 'race' ? '' : `/${saved.game.settings.rounds}`} · ${landScore(saved.game, me.id)} land`}
+            sub={`${saved.dailyDate ? 'Daily · ' : ''}${realmOf(saved.game).emoji} ${realmOf(saved.game).name} · round ${saved.game.round}${saved.game.settings.goal?.mode === 'race' ? '' : `/${saved.game.settings.rounds}`} · ${landScore(saved.game, me.id)} land`}
             onPress={() => router.push('/game')}
           />
         ) : null}
+        <RealmPicker />
         <GoalChooser />
         <View style={styles.rivalRow}>
           <Text style={styles.rivalLabel}>Rivals</Text>

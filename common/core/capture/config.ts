@@ -1,5 +1,30 @@
 import type { CardDef, Difficulty, PerilKind, PuzzleKind, Quality, Settings, Terrain, Tier } from './types'
 
+/** A realm: how the land is generated. Tuned with common/scripts/capture-bots.ts. */
+export interface RealmDef {
+  id: string
+  name: string
+  emoji: string
+  blurb: string
+  /** Relative weights for open land. */
+  weights: { plain: number; farm: number; mine: number; peril: number }
+  /** Sets of watchtowers (one per capital each). */
+  towers: number
+  /** At least this many sets of small perils. */
+  perils: number
+  /** Land target relative to the standard one (richer land scores faster). */
+  landMult: number
+}
+
+export const REALMS: RealmDef[] = [
+  { id: 'heartland', name: 'Heartland', emoji: '🏰', blurb: 'Balanced land · the classic realm', weights: { plain: 42, farm: 26, mine: 13, peril: 12 }, towers: 1, perils: 2, landMult: 1 },
+  { id: 'highlands', name: 'Highlands', emoji: '⛰️', blurb: 'Rich mines and watchtowers · hard to hold', weights: { plain: 30, farm: 14, mine: 28, peril: 16 }, towers: 2, perils: 2, landMult: 1 },
+  { id: 'riverlands', name: 'Riverlands', emoji: '🌾', blurb: 'Farms and open plains · fast expansion, early fights', weights: { plain: 48, farm: 38, mine: 6, peril: 6 }, towers: 1, perils: 1, landMult: 0.95 },
+  { id: 'wildlands', name: 'Wildlands', emoji: '🐉', blurb: 'Perils everywhere · treasure for the bold', weights: { plain: 36, farm: 22, mine: 12, peril: 30 }, towers: 1, perils: 3, landMult: 0.95 },
+]
+
+export const realmById = (id: string | undefined) => REALMS.find((r) => r.id === id) ?? REALMS[0]
+
 export const DEFAULT_SETTINGS: Settings = { rounds: 12, landTarget: 39, kingdomWin: true }
 
 export const TUNING = {

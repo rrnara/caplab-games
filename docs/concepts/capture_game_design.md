@@ -244,3 +244,16 @@ Playtesting found v1 flat. Most of the time you watched rivals' turns, puzzles w
 - Trap tuning — Gold cost per difficulty; whether a sprung trap should be reset for free or at full cost; whether difficulty should be capped by the square type (e.g. ★★★ only on Mines and Kingdoms).
 - Puzzle history display — how much per-puzzle grade history to show (last N attacks vs. a lifetime rate), so trap choices are informed without the screen feeling like a spreadsheet.
 - Session length — with sieges, regen, and hidden-info deduction all in play, a full match may run longer than Capital or Captain; worth deciding if that's the intended positioning (Capture as the "deep strategy" title in the family) or if pacing needs tightening for mobile session lengths.
+
+### Realms
+
+New campaigns pick a realm on the home screen (🎲 Surprise me is the default; the daily campaign rotates by date). Every realm keeps the same rotational symmetry, so each capital sees the same land.
+
+| Realm | Open land (plain/farm/mine/peril) | Towers | Land target |
+|---|---|---|---|
+| 🏰 Heartland | 42 / 26 / 13 / 12 | 1 set | standard |
+| ⛰️ Highlands | 30 / 14 / 28 / 16 | 2 sets | standard |
+| 🌾 Riverlands | 48 / 38 / 6 / 6 | 1 set, fewer perils | ×0.95 |
+| 🐉 Wildlands | 36 / 22 / 12 / 30 | 1 set, more perils | ×0.95 |
+
+Tuned with `npm run sim:capture -- 300 3 <realm>`: land wins in 5–18% of campaigns on every realm, and seats stay roughly even.

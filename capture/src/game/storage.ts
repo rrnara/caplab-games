@@ -13,6 +13,8 @@ export interface Prefs {
   goal?: GameGoal
   /** Rival rulers in a new campaign (1–3). */
   rivals: number
+  /** Realm for new campaigns (REALMS id), or 'random' for a different one each time. */
+  realm?: string
   /** Has seen the How to play pages (shown on first launch). */
   introSeen?: boolean
   /** Which version of the pages was last seen (GUIDE_VERSION): new pages show once more. */

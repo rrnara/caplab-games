@@ -2,6 +2,7 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { RealmPicker } from 'src/components/RealmPicker'
 import { Button } from 'src/components/ui'
 import { startGame } from 'src/game/start'
 import { colors, playerColors } from 'src/theme'
@@ -34,6 +35,7 @@ export default function Setup() {
           <Button style={{ flex: 1 }} label="+ Ruler" color={colors.panelHi} disabled={names.length >= 4} onPress={() => setNames((a) => [...a, `Ruler ${a.length + 1}`])} />
         </View>
         <Text style={styles.hint}>{rivals ? `+ ${rivals} computer rival` : 'No computer rivals'}</Text>
+        <RealmPicker />
         <Button big label="To battle ⚔️" onPress={start} />
         <Button label="Back" color={colors.muted} onPress={() => router.back()} />
       </ScrollView>

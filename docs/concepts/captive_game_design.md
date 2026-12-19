@@ -85,3 +85,42 @@ Every move (which token, how far) is public information; the reasoning behind th
 - Whether live (all-players-active) sessions are required for the social read to land, or async play (with some kind of "last seen" or move history replay) preserves enough of the tension — worth prototyping both.
 - Exact point values for survive/catch/decoy — needs simulation or playtesting to make sure the Hunter role feels genuinely worth playing for, not just a consolation prize.
 - Whether neutral decoys should scale with player count if Captive is ever extended beyond 4 players, or if 4 stays the fixed, tuned target.
+
+## 10. As Built (v1)
+
+The first, offline version (`captive/`, engine in `common/core/captive/`). No puzzles yet: those wait until the game has been played (see the ideas kept for later).
+
+- **Table:** 4 players, the empty seats filled by computer players; pass & play for 2–4 people, with a hand-over screen that hides each person's secret. A daily match uses the same streets, deals and dice for everyone.
+- **Board:** a 7×7 square spiral, 48 street squares winding in to the **Lamp** in the middle (the Reveal). Each square shows how many steps it is from the Lamp, and squares glow warmer the more danger they're in.
+- **Tokens:** six characters (Baron 🎩, Duchess 👒, Fiddler 🎻, Chemist 🧪, Locksmith 🗝️, Mime 🎭). In Old Town they start on squares 9–24 (24 to 39 steps from the Lamp), and they swap starting spots at random every night, so no character is always the nearest. Four are dealt in secret as fugitives, two are decoys.
+- **Special squares** (11 per board, placed by the match seed, never side by side or on a start), resolved once when a token stops there:
+  - 🚋 **Tram:** +3 to +6 squares, toward the Lamp.
+  - 🏚️ **Hideout:** back 3 to 6 squares.
+  - 🌫️ **Fog:** ±3, a coin flip nobody can predict. This is the deniability the design asked for.
+- **Bump:** stopping on another token knocks it back 3 squares, so a player can "rescue" a token without touching it.
+- **The Lamp:** reaching or passing it catches the token, which is shown face up in the "Caught tonight" row. A caught player plays on as a hunter.
+- **Scoring:** a rival's fugitive caught is +3 to the mover; a decoy or your own is +0. Every fugitive free at dawn is +5 to its owner.
+- **A night** ends after 12 turns each in Old Town, or as soon as all four fugitives are caught. At dawn every owner is revealed with that night's points and the standings.
+- **Match length:** 3, 5 (default) or 7 nights. Most points wins; ties are broken by catches, then nights survived.
+- **Move preview:** after rolling, each token's row shows where it would land, including trams, hideouts, fog's two outcomes, bumps and a catch, and the board lights up the route.
+- **Reading the table:** tap a token to see who has pushed it tonight and how far, and your hunch.
+  - The hunch comes from the same model the bots use (`deduce`). Each move is scored by how likely it is under each "their fugitive is token *t*" hypothesis: players push others' tokens into danger and keep their own safe. The posterior is exact over every possible deal (at most 360).
+- **Bots** see only public moves and their own fugitive, through the persona traits:
+  - **Risk tolerance:** how much they fear for their own token.
+  - **Aggression:** pressure on suspected rival tokens.
+  - **Opportunism:** extra weight on the leader's token.
+  - **Guile:** when moving their own token is cheap, they avoid moves that would give it away, judged by the same model an observer would use.
+- **Balance** (`npm run sim:captive`, 4 bots):
+  - About 2.2–2.6 of 4 fugitives are caught per night, 5–15% of nights end with all four caught, and a bystander's read on a surviving fugitive is about 0.4 (random is 0.17).
+  - Points split roughly half and half between escaping and catching, and about 30% of catches are made by hunters.
+  - Seats are even, and personas win between about 19% and 31% of matches.
+
+- **Districts** (picked on the home screen; 🎲 Surprise me is the default, and the daily match rotates through them by date):
+  - 🏮 **Old Town:** the board above.
+  - 🌫️ **Foggy Quarter:** 8 fog squares, so every push could be an accident.
+  - 🚋 **Tramlines:** 7 trams of up to +7 and 10 turns a night; fast and dangerous.
+  - 🧺 **Market Square:** a small 5×5 board with 7 turns a night; quick and close.
+  - Each district is tuned so that about 2.4–2.5 of 4 fugitives are caught a night.
+- **Reasoning:** tap a hunch's % to see the moves behind it (`explainHunch`), each marked as making it more or less likely to be that player's, plus what's known for sure.
+
+**Not in v1:** the "call it" accusation, live online play (Firestore), and puzzle conflict (the ideas are kept: a Lineup at the Reveal, Hunter tracking, steering a tram).

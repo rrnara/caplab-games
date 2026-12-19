@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { createRng } from '../rng'
 import { hexDistance } from './board'
 import { chooseBotAction } from './bot'
-import { CARDS, TUNING } from './config'
+import { CARDS, REALMS, TUNING } from './config'
 import {
   actingPlayer,
   applyAction,
@@ -274,4 +274,22 @@ test('win chances come from public facts and the attacker’s own record', () =>
   assert.equal(attackChance(gated, gated.players[0], target, 'conquer', 'shortbow'), 0)
   const p = attackChance(gated, gated.players[0], target, 'conquer', 'longsword')
   assert.ok(p >= 0 && p <= 1)
+})
+
+test('every realm keeps the board fair and playable', () => {
+  for (const realm of REALMS) {
+    for (const n of [2, 3, 4]) {
+      const players = ['lion', 'tiger', 'owl', 'fox'].slice(0, n).map((p) => ({ name: p, persona: p as 'lion' }))
+      let s = createGame({ seed: 21, players, realm: realm.id })
+      assert.equal(s.settings.realm, realm.id)
+      // Same land around every capital: terrain counts by distance from each capital match.
+      const caps = s.cells.filter((c) => c.terrain === 'kingdom')
+      const ring = (k: (typeof caps)[number]) => s.cells.filter((c) => hexDistance(c, k) <= 2).map((c) => c.terrain).sort().join()
+      for (const k of caps) assert.equal(ring(k), ring(caps[0]), `${realm.id} ${n}`)
+      assert.ok(s.cells.filter((c) => c.terrain === 'tower').length >= n * realm.towers - (realm.towers > 1 ? n : 0))
+      let guard = 0
+      while (s.phase.kind !== 'gameOver' && guard++ < 20000) s = applyAction(s, chooseBotAction(s))
+      assert.equal(s.phase.kind, 'gameOver')
+    }
+  }
 })
