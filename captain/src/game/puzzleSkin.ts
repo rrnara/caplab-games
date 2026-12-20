@@ -1,6 +1,6 @@
 // Captain's look for the shared puzzles: fuses, reefs, signal flags, cannons and spyglasses.
 import { PUZZLE_NAMES } from 'src/common/core/captain'
-import type { PuzzleSkin } from 'src/common/ui/puzzles/skin'
+import { SPOT_PALETTE, type PuzzleSkin } from 'src/common/ui/puzzles/skin'
 import { colors, gold } from 'src/theme'
 
 export const CAPTAIN_SKIN: PuzzleSkin = {
@@ -27,4 +27,10 @@ export const CAPTAIN_SKIN: PuzzleSkin = {
     backColor: '#164A73',
     frontColor: '#F4E6C4',
   },
+  spot: {
+    symbols: ['🌶️', '🧵', '🍵', '☕', '🍫', '🦪', '🏮', '🍍', '🧂', '🗺️', '💎', '🪙'],
+    colors: SPOT_PALETTE,
+    find: 'Find this crate',
+  },
+  count: { noun: 'crates' },
 }

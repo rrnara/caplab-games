@@ -140,6 +140,8 @@ export const PUZZLE_NAMES: Record<PuzzleKind, { name: string; emoji: string; how
   flags: { name: 'Heraldry', emoji: '🛡️', how: 'Watch the house banners, then repeat them in order.' },
   gunner: { name: 'Archer’s Eye', emoji: '🏹', how: 'Tap LOOSE as the swinging sight crosses the target. Three arrows.' },
   pairs: { name: 'Armory', emoji: '🗝️', how: 'Turn over two at a time. Match every weapon and shield.' },
+  spot: { name: 'Spot the Spy', emoji: '🕵️', how: 'Find the one banner with this crest on this colour. Three rounds, a few seconds each.' },
+  count: { name: 'Muster Roll', emoji: '📜', how: 'How many banners of this crest, or this colour? Pick the right count. Three rounds.' },
 }
 
 export const PLAYER_COLORS = ['#FFD25A', '#4FD1FF', '#FF7AD9', '#9BFF6A']

@@ -1,4 +1,4 @@
-// A puzzle "skin": the same five puzzles, dressed for each game. Captain plays them at sea
+// A puzzle "skin": the same seven puzzles, dressed for each game. Captain plays them at sea
 // (fuses, reefs, signal flags…); Capital plays them on Wall Street (wiring deals, timing the market…).
 import { createContext, useContext } from 'react'
 import type { PuzzleKind } from '../../core/puzzles'
@@ -28,7 +28,15 @@ export interface PuzzleSkin {
   flags: { style: 'flags' | 'ticker' | 'colors'; watch: string }
   gunner: { target: string; fire: string; sky: string; ground: string; sight: string; band: string; hit: string; miss: string; slow: string }
   pairs: { symbols: string[]; back: string; backColor: string; frontColor: string }
+  /** Spot it: 12 symbols and 6 tile colours; `find` introduces the target ("Find this crate"). */
+  spot: { symbols: string[]; colors: string[]; find: string }
+  /** Count (uses the spot symbols and colours): what one tile is called, plural ("crates"). */
+  count: { noun: string }
 }
+
+/** Tile colours for Spot it and Count, chosen to stay distinct at a glance, and their names for questions. */
+export const SPOT_PALETTE = ['#FF6B6B', '#FFD93D', '#6BCB77', '#4D96FF', '#B983FF', '#F2F2F2']
+export const SPOT_COLOR_NAMES = ['red', 'yellow', 'green', 'blue', 'purple', 'white']
 
 const SkinContext = createContext<PuzzleSkin | null>(null)
 export const PuzzleSkinProvider = SkinContext.Provider

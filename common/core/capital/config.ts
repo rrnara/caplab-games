@@ -187,14 +187,15 @@ export const CRIME_CARDS: ValueCard[] = [
   { id: 'crime-suit-2', mult: 1, lawsuit: true },
 ]
 
-/** Which puzzle each sector's deals are fought with. Difficulty follows the company's risk. */
-export const SECTOR_PUZZLE: Record<Sector, PuzzleKind> = {
-  tech: 'fuse',
-  industrial: 'fuse',
-  healthcare: 'reef',
-  energy: 'gunner',
-  media: 'flags',
-  retail: 'pairs',
+/** Which puzzles each sector's deals are fought with (a sector with two splits its companies between them).
+ *  Difficulty follows the company's risk. */
+export const SECTOR_PUZZLE: Record<Sector, PuzzleKind[]> = {
+  tech: ['fuse'],
+  industrial: ['spot'],
+  healthcare: ['reef'],
+  energy: ['gunner'],
+  media: ['flags'],
+  retail: ['pairs', 'count'],
 }
 
 const SECTOR_IDS: Sector[] = ['tech', 'retail', 'energy', 'industrial', 'healthcare', 'media']

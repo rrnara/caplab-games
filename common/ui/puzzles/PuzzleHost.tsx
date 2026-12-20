@@ -2,13 +2,15 @@ import * as Haptics from 'expo-haptics'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming, ZoomIn } from 'react-native-reanimated'
-import { flagsQuality, gradeSolve, gunnerQuality, makePairs, pairsQuality, PUZZLE_TIMES, type Difficulty, type PuzzleKind, type Quality } from '../../core/puzzles'
+import { countQuality, flagsQuality, gradeSolve, gunnerQuality, makePairs, pairsQuality, PUZZLE_TIMES, spotQuality, type Difficulty, type PuzzleKind, type Quality } from '../../core/puzzles'
 import { makeStyleHook, useSkin } from './skin'
+import { CountView } from './CountView'
 import { FlagsView } from './FlagsView'
 import { FuseView } from './FuseView'
 import { GunnerView } from './GunnerView'
 import { PairsView } from './PairsView'
 import { ReefView } from './ReefView'
+import { SpotView } from './SpotView'
 
 export interface FinishInfo {
   solved: boolean
@@ -16,7 +18,7 @@ export interface FinishInfo {
   atPar?: boolean
   /** Flags: wrong taps. Pairs: wrong guesses. */
   mistakes?: number
-  /** Gunner: shots on target. */
+  /** Gunner: shots on target. Spot it: targets found. Count: right answers. */
   hits?: number
 }
 
@@ -100,6 +102,8 @@ export function PuzzleHost({ kind, difficulty, seed, size, stakes, hintCost = 0,
       const secs = startedAt ? (Date.now() - startedAt) / 1000 : times.limit
       if (kind === 'flags') return finish(flagsQuality(info.mistakes ?? 0, info.solved))
       if (kind === 'gunner') return finish(gunnerQuality(info.hits ?? 0, info.solved))
+      if (kind === 'spot') return finish(spotQuality(info.hits ?? 0, info.solved))
+      if (kind === 'count') return finish(countQuality(info.hits ?? 0, info.solved))
       if (kind === 'pairs') return finish(pairsQuality(makePairs(seed, difficulty), info.mistakes ?? 0, info.solved))
       finish(gradeSolve(kind, difficulty, secs, info.solved, info.atPar ?? true))
     },
@@ -118,6 +122,10 @@ export function PuzzleHost({ kind, difficulty, seed, size, stakes, hintCost = 0,
         ? `Fewest moves in ${times.crit}s for a critical.`
         : kind === 'gunner'
           ? 'Three hits for a critical.'
+          : kind === 'spot'
+            ? 'Find all three for a critical. Two is solid.'
+          : kind === 'count'
+            ? 'Three right for a critical. Two is solid.'
           : kind === 'pairs'
             ? `Few wrong guesses for a critical. ${times.limit}s to finish.`
             : `Under ${times.crit}s for a critical.`
@@ -164,6 +172,10 @@ export function PuzzleHost({ kind, difficulty, seed, size, stakes, hintCost = 0,
           <GunnerView {...viewProps} />
         ) : kind === 'pairs' ? (
           <PairsView {...viewProps} />
+        ) : kind === 'spot' ? (
+          <SpotView {...viewProps} />
+        ) : kind === 'count' ? (
+          <CountView {...viewProps} />
         ) : (
           <FlagsView {...viewProps} />
         )}

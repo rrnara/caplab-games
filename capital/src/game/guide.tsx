@@ -61,7 +61,7 @@ export const PAGES: GuidePage[] = [
       <>
         {PUZZLE_KINDS.map((k) => {
           const n = CAPITAL_SKIN.names[k]
-          const sectors = (Object.keys(SECTOR_PUZZLE) as (keyof typeof SECTOR_PUZZLE)[]).filter((x) => SECTOR_PUZZLE[x] === k)
+          const sectors = (Object.keys(SECTOR_PUZZLE) as (keyof typeof SECTOR_PUZZLE)[]).filter((x) => SECTOR_PUZZLE[x].includes(k))
           return (
             <LegendRow
               key={k}

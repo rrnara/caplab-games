@@ -1,11 +1,11 @@
 # Puzzles
 
-Captain, Capital, Capture and Capable share five short puzzles.
+Captain, Capital, Capture and Capable share seven short puzzles.
 
 - **Captain:** every card played in a raid comes with a puzzle, and some sea events offer one as an optional challenge.
 - **Capital:** puzzles decide hostile takeovers and funding-round negotiations (see [In Capital](#in-capital)).
 - **Capture:** puzzles decide every attack on a garrisoned square or a Kingdom, via traps the defender sets in advance (see [In Capture](#in-capture)).
-- **Capable:** the five appear alongside ten puzzles of Capable's own (see [In Capable](#in-capable)).
+- **Capable:** the seven appear alongside ten puzzles of Capable's own (see [In Capable](#in-capable)).
 
 This page lists every puzzle: how it plays, how it is graded, how difficulty scales, and what its hint does. The sections below use Captain's names and rules; Capital, Capture and Capable play the same boards in their own skins.
 
@@ -32,7 +32,7 @@ Captain's numbers come from `common/core/captain/config.ts`, Capital's from `com
 - **Hints:** a 💡 button, up to 3 per puzzle, 20 gold each. Gold is paid when the puzzle ends, even if it is fumbled. The button greys out when the captain can't afford another hint.
 - **Fairness:** a puzzle is generated from the game seed, so both sides of a duel and every player of a Daily voyage face the same boards.
 - **Computer captains** don't solve puzzles or buy hints. They draw a grade from odds set by difficulty and persona (careful, crafty personas crit more often).
-- **Always solvable:** Fuse and Reef boards are built from a known solution and checked; Flags, Gunner and Pairs are solvable by construction. Tests confirm this across many seeds at every difficulty.
+- **Always solvable:** Fuse and Reef boards are built from a known solution and checked; Flags, Gunner, Pairs and Spot it are solvable by construction. Tests confirm this across many seeds at every difficulty.
 
 ## At a glance
 
@@ -41,8 +41,10 @@ Captain's numbers come from `common/core/captain/config.ts`, Capital's from `com
 | 🧨 Light the Fuse | Spatial logic | Cannon Volley, Heavy Broadside | Blast the wreck |
 | 🪸 Reef Run | Planning | Ram, Evasive Maneuver | Narrow strait |
 | 🚩 Signal Flags | Sequence memory | Boarding Party, Brace | Merchant signals |
-| 🎯 Gunner's Eye | Timing | Musket Shot, Fire Arrows, Return Fire | Sea serpent |
+| 🎯 Gunner's Eye | Timing | Musket Shot, Fire Arrows | Sea serpent |
 | 🔭 Spyglass Pairs | Spatial memory | Reinforced Hull, Iron Plating | Scattered flotsam |
+| 🔍 Lookout | Visual search | Return Fire | Smugglers' convoy |
+| 🧮 Cargo Tally | Quick counting | (none) | Harbour tally |
 
 ## 🧨 Light the Fuse
 
@@ -110,19 +112,56 @@ Captain's numbers come from `common/core/captain/config.ts`, Capital's from `com
 - **Grading:** finishing in time is solid; finishing within the wrong-guess allowance is a critical. Not finishing is a fumble.
 - **Hint:** turns one unfound pair face up for about 1.5 seconds.
 
+## 🔍 Lookout (Spot it)
+
+**How it plays:**
+- A honeycomb of hex tiles, each an emoji on a coloured background. You're shown one tile to find: this emoji on this colour. Exactly one tile matches both.
+- The board is full of look-alikes: the same emoji on another colour, or another emoji on the same colour.
+- There are three rounds, each with its own short clock. A wrong tap or running out of time loses that round, shows where the tile was, and moves on to the next round.
+
+| Difficulty | Board | Emoji / colours in play | Look-alikes | Per round | Time limit |
+|---|---|---|---|---|---|
+| ★ | 19 hexes | 6 / 4 | 4 | 7s | 26s |
+| ★★ | 37 hexes | 8 / 5 | 8 | 6s | 23s |
+| ★★★ | 37 hexes | 10 / 6 | 12 | 5s | 20s |
+
+- **Grading:** all three found is a critical, two is solid, one or none is a fumble.
+- **Hint:** dims the half of the board the tile isn't in, for the current round.
+- **Skins:** each game supplies 12 emoji (`spot` in its `PuzzleSkin`). Every game uses the same 6 tile colours (`SPOT_PALETTE` in `common/ui/puzzles/skin.tsx`), chosen to stay distinct at a glance.
+
+## 🧮 Cargo Tally (Count)
+
+**How it plays:**
+- The same kind of hex board as Lookout. A question sits on top: "How many 🦪?", "How many red crates?" or, at ★★★, "How many 🦪 on red?"
+- Pick the answer from four numbers before the round's clock runs out.
+- There are three rounds. Each game has one emoji question and one colour question; the third is either one, or the emoji-on-colour question at ★★★, where tiles matching only the emoji or only the colour are mixed in as decoys.
+- After each answer, every matching tile is outlined and the rest fade, so you see the true count.
+
+| Difficulty | Board | Emoji / colours in play | Usual answer | Choices | Per round | Time limit |
+|---|---|---|---|---|---|---|
+| ★ | 19 hexes | 4 / 4 | 3–7 | two apart (e.g. 4, 6, 8, 10) | 9s | 31s |
+| ★★ | 37 hexes | 5 / 5 | 5–10 | one apart | 10s | 34s |
+| ★★★ | 37 hexes | 6 / 6 | 5–11 (3–7 for emoji on colour) | one apart | 9s | 31s |
+
+- **Grading:** three right is a critical, two is solid, one or none is a fumble.
+- **Hint:** crosses out the two wrong choices furthest from the answer, for the current round.
+- **Skins:** uses the Lookout emoji and colours, plus a plural noun for the tiles (`count.noun`: crates, files, banners, tiles) for colour questions.
+
 ## In Capital
 
-The same five puzzles, renamed and restyled:
+The same seven puzzles, renamed and restyled:
 
 | Captain | Capital | Sectors that use it |
 |---|---|---|
-| 🧨 Light the Fuse | 🔌 Wire the Deal (connect 💵 to 🏢) | 💻 Tech, 🏭 Industrial |
+| 🧨 Light the Fuse | 🔌 Wire the Deal (connect 💵 to 🏢) | 💻 Tech |
 | 🪸 Reef Run | 🧭 Merger Maze (slide 💼 past 🚧 to 🤝) | 🩺 Healthcare |
 | 🚩 Signal Flags | 📟 Ticker Tape (stock tickers instead of flags) | 🎬 Media |
 | 🎯 Gunner's Eye | 📈 Time the Market (BUY as the price crosses the zone) | ⚡ Energy |
 | 🔭 Spyglass Pairs | 📂 Due Diligence (match the files) | 🛍️ Retail |
+| 🔍 Lookout | 🔎 Audit Sweep (find the flagged file) | 🏭 Industrial |
+| 🧮 Cargo Tally | 🧮 Stock Take (count the files) | 🛍️ Retail |
 
-- **Which puzzle:** the company's sector (`SECTOR_PUZZLE` in `common/core/capital/config.ts`).
+- **Which puzzle:** the company's sector (`SECTOR_PUZZLE` in `common/core/capital/config.ts`). Retail has two: each retail company always uses the same one of Due Diligence or Stock Take (`companyPuzzle`).
 - **Difficulty:** the company's risk (1–3 stars).
 - **Hints:** $50 each, up to 3 per puzzle, paid from cash.
 - **Computer investors:** like Captain's computer captains, they draw a grade from the same difficulty and persona odds (`botOdds`).
@@ -154,7 +193,7 @@ The tuning for both is in `TUNING.hostile` and `TUNING.negotiate`.
 
 ## In Capture
 
-The same five puzzles, dressed for a medieval kingdom:
+The same seven puzzles, dressed for a medieval kingdom:
 
 | Captain | Capture | Look |
 |---|---|---|
@@ -163,6 +202,8 @@ The same five puzzles, dressed for a medieval kingdom:
 | 🚩 Signal Flags | 🛡️ Heraldry | Watch the house banners, repeat the order |
 | 🎯 Gunner's Eye | 🏹 Archer's Eye | Loose as the 🐺 target crosses the band |
 | 🔭 Spyglass Pairs | 🗝️ Armory | Match the weapons and shields |
+| 🔍 Lookout | 🕵️ Spot the Spy | Find the one banner with this crest on this colour |
+| 🧮 Cargo Tally | 📜 Muster Roll | Count the banners of this crest or colour |
 
 Capture's garrisons are placed in advance, so their owner usually isn't there when they're attacked. The exception: when a computer ruler attacks a person's garrison in an offline game, that person defends live, solving their Shield's own puzzle (Palisade Armory ★, Stone Wall Heraldry ★, Spiked Pit Archer's Eye ★★, Shield Wall Mountain Pass ★★, Iron Gate Sapper's Fuse ★★★). The grade scales the Shield (×1.3 / ×1 / ×0.5). The trap still applies to the attacker. Between people (pass-and-play, and later online), the trap does all the defending:
 
@@ -188,15 +229,15 @@ Full design rationale, and the other options considered before landing on traps,
 
 ## In Capable
 
-Capable is a solo puzzle app (see [Capable](concepts/capable_game_design.md)). It uses the five shared puzzles under its own names, and adds ten of its own, defined in `common/core/capable/puzzles.ts` and shown with `capable/src/components/puzzles/`.
+Capable is a solo puzzle app (see [Capable](concepts/capable_game_design.md)). It uses the seven shared puzzles under its own names, and adds ten of its own, defined in `common/core/capable/puzzles.ts` and shown with `capable/src/components/puzzles/`.
 
 | Capability | Puzzles |
 |---|---|
-| 🔢 Numbers | 🎯 Hit the Target, 🫧 Gut Check |
+| 🔢 Numbers | 🎯 Hit the Target, 🫧 Gut Check, 🔢 Quick Count *(Cargo Tally)* |
 | 🔤 Words | 🔀 Jumble Rush, 🙃 One Odd Word |
 | 📚 Knowledge | ⚡ Speed Round, 📶 Put It in Order |
 | 🧩 Logic | 🔮 What's Next, 💡 Switch It Off, 🔌 Connect the Path *(Light the Fuse)*, 🧊 Slide Home *(Reef Run)* |
-| 👁️ Vision | 🔄 Match the Turn, ⏱️ Perfect Timing *(Gunner's Eye)* |
+| 👁️ Vision | 🔄 Match the Turn, ⏱️ Perfect Timing *(Gunner's Eye)*, 👁️ Spot It *(Lookout)* |
 | 🧠 Memory | 🔳 Grid Recall, 🔁 Echo *(Signal Flags, as colour tiles)*, 🃏 Twin Tiles *(Spyglass Pairs)* |
 
 - **Hints** are free (up to 3), but any hint caps the puzzle at ✅ Solid.
@@ -210,8 +251,8 @@ Capable is a solo puzzle app (see [Capable](concepts/capable_game_design.md)). I
 
 1. Add the kind to `PuzzleKind` and `PUZZLE_KINDS` in `common/core/puzzles.ts`. Also add there: a seeded generator, grading, a hint helper if it needs game logic, and an entry in `PUZZLE_TIMES`.
 2. A view in `common/ui/puzzles/`, wired into `PuzzleHost.tsx` for rendering, grading and the `hints` prop. Take every emoji and colour from `useSkin()`, and add the new fields to `PuzzleSkin` in `skin.tsx`.
-3. Both skins: `captain/src/game/puzzleSkin.ts` and `capital/src/game/puzzleSkin.ts`.
+3. Every skin: `captain/src/game/puzzleSkin.ts`, `capital/src/game/puzzleSkin.ts`, `capture/src/game/puzzleSkin.ts` and `capable/src/game/puzzles.ts` (Capture also names it in `PUZZLE_NAMES` in `common/core/capture/config.ts`; Capable lists it in `SHARED` and `CAPABILITY_KINDS`).
 4. Captain: its name, emoji and how-to line in `PUZZLE_NAMES` (`common/core/captain/config.ts`), and assign it to cards (and optionally a sea challenge in `SEA_EVENTS`).
-5. Capital: give it a sector in `SECTOR_PUZZLE`, if it should be used there.
-6. Tests in `common/core/captain/engine.test.ts`: seeded, solvable, graded correctly.
-6. Add it to this page.
+5. Capital: give it a sector in `SECTOR_PUZZLE` (a sector can list two), if it should be used there.
+6. Tests in `common/core/puzzles.test.ts`: seeded, solvable, graded correctly.
+7. Add it to this page.

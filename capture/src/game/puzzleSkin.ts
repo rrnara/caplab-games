@@ -1,6 +1,6 @@
 // Capture's look for the shared puzzles: sappers, mountain passes, heraldry, archery and the armory.
 import { PUZZLE_NAMES } from 'src/common/core/capture'
-import type { PuzzleSkin } from 'src/common/ui/puzzles/skin'
+import { SPOT_PALETTE, type PuzzleSkin } from 'src/common/ui/puzzles/skin'
 import { colors, gold } from 'src/theme'
 
 export const CAPTURE_SKIN: PuzzleSkin = {
@@ -27,4 +27,10 @@ export const CAPTURE_SKIN: PuzzleSkin = {
     backColor: '#5C4930',
     frontColor: '#F4E6C4',
   },
+  spot: {
+    symbols: ['⚔️', '🛡️', '🏹', '🪓', '🗡️', '🔱', '🪖', '🐎', '👑', '🏰', '🗝️', '📜'],
+    colors: SPOT_PALETTE,
+    find: 'Find this banner',
+  },
+  count: { noun: 'banners' },
 }

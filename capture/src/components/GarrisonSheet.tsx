@@ -6,6 +6,7 @@ import {
   cellEmoji,
   cellName,
   PUZZLE_KINDS,
+  recordOf,
   PUZZLE_NAMES,
   DIFFICULTY,
   suggestTrap,
@@ -94,7 +95,7 @@ function Body({ game, me, cell, onClose, dispatch }: Props & { cell: number }) {
                 {tip.kind === k ? <Text style={styles.suggest}>{`  ⭐ ${tip.rival ? `${tip.rival.name} fumbles this` : 'suggested'}`}</Text> : null}
               </Text>
               {rivals.map((r) => {
-                const h = r.history[k]
+                const h = recordOf(r, k)
                 const n = h.crit + h.ok + h.miss
                 return (
                   <Text key={r.id} style={[styles.record, { color: colorOf(game, r.id) }]}>

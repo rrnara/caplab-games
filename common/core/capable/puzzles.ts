@@ -1,5 +1,5 @@
 // Capable's own puzzles: seeded generators, checks and grading. Every board is built from a known
-// answer, so nothing unsolvable is ever served. The five shared puzzles (common/core/puzzles.ts)
+// answer, so nothing unsolvable is ever served. The seven shared puzzles (common/core/puzzles.ts)
 // join these under Capable names.
 import { createRng, pick, shuffle, type Rng } from '../rng'
 import type { Difficulty, PuzzleKind, Quality } from '../puzzles'
@@ -14,17 +14,17 @@ export type CapKind = OwnKind | PuzzleKind
 
 /** Which puzzles train each Capability. Each puzzle counts toward exactly one. */
 export const CAPABILITY_KINDS: Record<Capability, CapKind[]> = {
-  numbers: ['target', 'estimate'],
+  numbers: ['target', 'estimate', 'count'],
   words: ['jumble', 'oddword'],
   knowledge: ['quiz', 'order'],
   logic: ['sequence', 'lights', 'fuse', 'reef'],
-  vision: ['turn', 'gunner'],
+  vision: ['turn', 'gunner', 'spot'],
   memory: ['grid', 'flags', 'pairs'],
 }
 
 export const capabilityOf = (kind: CapKind): Capability => CAPABILITIES.find((c) => CAPABILITY_KINDS[c].includes(kind))!
 
-const SHARED: PuzzleKind[] = ['fuse', 'reef', 'flags', 'gunner', 'pairs']
+const SHARED: PuzzleKind[] = ['fuse', 'reef', 'flags', 'gunner', 'pairs', 'spot', 'count']
 export const isShared = (kind: CapKind): kind is PuzzleKind => (SHARED as string[]).includes(kind)
 
 /** Seconds allowed, and the time to beat for a critical, per difficulty. */

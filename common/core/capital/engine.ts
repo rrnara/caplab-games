@@ -177,7 +177,15 @@ export function actingPlayer(s: GameState): Player {
 /** The puzzle a company's deals are fought with: its sector picks the kind, its risk the difficulty. */
 export const dealPuzzle = (s: GameState, companyId: string) => {
   const c = s.companies[companyId]
-  return { puzzle: SECTOR_PUZZLE[c.sector], difficulty: c.risk as Difficulty }
+  return { puzzle: companyPuzzle(c.sector, companyId), difficulty: c.risk as Difficulty }
+}
+
+/** A company always uses the same one of its sector's puzzles. */
+export function companyPuzzle(sector: keyof typeof SECTOR_PUZZLE, companyId: string) {
+  const kinds = SECTOR_PUZZLE[sector]
+  let h = 0
+  for (const ch of companyId) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return kinds[h % kinds.length]
 }
 
 /** Seed for one side's takeover or negotiation board. Same game, same turn, same company: same board. */

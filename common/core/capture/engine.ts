@@ -276,8 +276,11 @@ export function defendsLive(s: GameState, attacker: Player, cell: number, mode: 
 
 // ─── Odds (from what the viewer can see) ───────────────────────────────────────
 /** A player's grade rates at a puzzle (or across all), from their record with a gentle prior. */
+/** A player's record at one puzzle (zeros for a puzzle added after their game began). */
+export const recordOf = (p: Player, kind: PuzzleKind): PuzzleRecord => p.history[kind] ?? { crit: 0, ok: 0, miss: 0 }
+
 export function gradeRates(p: Player, kind?: PuzzleKind): Record<Quality, number> {
-  const recs = kind ? [p.history[kind]] : Object.values(p.history)
+  const recs = kind ? [recordOf(p, kind)] : Object.values(p.history)
   const n = { crit: 1.2, ok: 2, miss: 0.8 }
   for (const r of recs) {
     n.crit += r.crit
@@ -356,7 +359,7 @@ export function suggestTrap(s: GameState, p: Player): { kind: PuzzleKind; rival:
     let worst: { r: Player; v: number } | null = null
     for (const r of s.players) {
       if (r.id === p.id) continue
-      const h = r.history[kind]
+      const h = recordOf(r, kind)
       const n = h.crit + h.ok + h.miss
       const v = n ? (h.miss - h.crit * 0.8) / n : 0
       score += v
@@ -630,7 +633,7 @@ function attack(ctx: Ctx, p: Player, mode: AttackMode, cardId: string, quality: 
   if (quality) {
     p.stats.puzzles++
     if (quality === 'crit') p.stats.crits++
-    p.history[trap.kind][quality]++
+    ;(p.history[trap.kind] ??= { crit: 0, ok: 0, miss: 0 })[quality]++
   }
   if (quality && defendsLive(s, p, cell, mode)) {
     const owner = playerById(s, s.cells[cell].owner!)

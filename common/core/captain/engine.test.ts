@@ -238,7 +238,8 @@ test('arriving in port ends with End turn; the course is chosen next turn', () =
           assert.ok(!acts.some((a) => a.type === 'setCourse'))
           const who = s.current
           s = applyAction(s, { type: 'endTurn' })
-          assert.notEqual(s.current, who)
+          // The last turn of the game can end in port: then the game is simply over.
+          if (s.phase.kind !== 'gameOver') assert.notEqual(s.current, who)
           continue
         }
         assert.ok(!acts.some((a) => a.type === 'endTurn'))

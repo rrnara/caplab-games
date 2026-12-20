@@ -1,12 +1,12 @@
 // Puzzles shared by the Cap games (Captain's duels, Capital's takeovers and negotiations).
 // Pure and seeded: the same seed always gives the same puzzle, so both sides of a duel (and
 // every player of a daily game) face identical boards, and a solution can be checked by replaying it.
-// Each game gives the same five puzzles its own look (see the apps' puzzle skins).
+// Each game gives the same seven puzzles its own look (see the apps' puzzle skins).
 import type { Traits } from './personas'
 import { createRng, type Rng } from './rng'
 
-export type PuzzleKind = 'fuse' | 'reef' | 'flags' | 'gunner' | 'pairs'
-export const PUZZLE_KINDS: PuzzleKind[] = ['fuse', 'reef', 'flags', 'gunner', 'pairs']
+export type PuzzleKind = 'fuse' | 'reef' | 'flags' | 'gunner' | 'pairs' | 'spot' | 'count'
+export const PUZZLE_KINDS: PuzzleKind[] = ['fuse', 'reef', 'flags', 'gunner', 'pairs', 'spot', 'count']
 export type Difficulty = 1 | 2 | 3
 /** How well a player solved their puzzle: critical, solid, or fumbled. */
 export type Quality = 'crit' | 'ok' | 'miss'
@@ -22,6 +22,10 @@ export const PUZZLE_TIMES: Record<PuzzleKind, Record<Difficulty, { limit: number
   gunner: { 1: { limit: 25, crit: 25 }, 2: { limit: 25, crit: 25 }, 3: { limit: 25, crit: 25 } },
   // Pairs: graded by wrong guesses; finish in time.
   pairs: { 1: { limit: 45, crit: 45 }, 2: { limit: 60, crit: 60 }, 3: { limit: 80, crit: 80 } },
+  // Spot it: three quick rounds, graded by finds; each round has its own short clock.
+  spot: { 1: { limit: 26, crit: 26 }, 2: { limit: 23, crit: 23 }, 3: { limit: 20, crit: 20 } },
+  // Count: three quick questions, graded by right answers; each round has its own short clock.
+  count: { 1: { limit: 31, crit: 31 }, 2: { limit: 34, crit: 34 }, 3: { limit: 31, crit: 31 } },
 }
 
 const ri = (rng: Rng, n: number) => Math.floor(rng.next() * n)
@@ -382,6 +386,166 @@ export function makePairs(seed: number, difficulty: Difficulty): PairsPuzzle {
 
 export const pairsQuality = (p: PairsPuzzle, misses: number, finished: boolean): Quality =>
   !finished ? 'miss' : misses <= p.critMisses ? 'crit' : 'ok'
+
+// ─── Spot it: find the one tile with this emoji on this colour ────────────────
+export interface SpotTile {
+  /** Index into the skin's symbols. */
+  sym: number
+  /** Index into the skin's background colours. */
+  col: number
+}
+export interface SpotRound {
+  tiles: SpotTile[]
+  /** The one tile that matches both the symbol and the colour. */
+  target: number
+}
+export interface SpotPuzzle {
+  /** Hex board radius: 2 gives 19 tiles, 3 gives 37. */
+  radius: number
+  /** Axial (q, r) coordinates of each tile, row by row. */
+  cells: { q: number; r: number }[]
+  rounds: SpotRound[]
+  /** Milliseconds to find each target. */
+  roundMs: number
+}
+
+export const SPOT_ROUNDS = 3
+export const SPOT_SYMBOLS = 12
+export const SPOT_COLORS = 6
+
+const SPOT_SIZE: Record<Difficulty, { radius: number; syms: number; cols: number; lookalikes: number; roundMs: number }> = {
+  1: { radius: 2, syms: 6, cols: 4, lookalikes: 4, roundMs: 7000 },
+  2: { radius: 3, syms: 8, cols: 5, lookalikes: 8, roundMs: 6000 },
+  3: { radius: 3, syms: 10, cols: 6, lookalikes: 12, roundMs: 5000 },
+}
+
+/** Hex cells within `radius` of the centre, top row first. */
+export function hexCells(radius: number) {
+  const cells: { q: number; r: number }[] = []
+  for (let r = -radius; r <= radius; r++)
+    for (let q = Math.max(-radius, -r - radius); q <= Math.min(radius, -r + radius); q++) cells.push({ q, r })
+  return cells
+}
+
+const shuffled = <T>(rng: Rng, items: T[]) => {
+  const a = items.slice()
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = ri(rng, i + 1)
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+
+export function makeSpot(seed: number, difficulty: Difficulty): SpotPuzzle {
+  const rng = createRng(seed)
+  const { radius, syms, cols, lookalikes, roundMs } = SPOT_SIZE[difficulty]
+  const cells = hexCells(radius)
+  const n = cells.length
+  const rounds: SpotRound[] = []
+  for (let k = 0; k < SPOT_ROUNDS; k++) {
+    // Each round picks its own symbols and colours from the full sets.
+    const symPool = shuffled(rng, Array.from({ length: SPOT_SYMBOLS }, (_, i) => i)).slice(0, syms)
+    const colPool = shuffled(rng, Array.from({ length: SPOT_COLORS }, (_, i) => i)).slice(0, cols)
+    const want: SpotTile = { sym: symPool[0], col: colPool[0] }
+    const tiles: SpotTile[] = []
+    // Look-alikes: half share the symbol, half share the colour.
+    for (let i = 0; i < lookalikes; i++)
+      tiles.push(i % 2 === 0 ? { sym: want.sym, col: colPool[1 + ri(rng, cols - 1)] } : { sym: symPool[1 + ri(rng, syms - 1)], col: want.col })
+    while (tiles.length < n - 1) {
+      const t = { sym: symPool[ri(rng, syms)], col: colPool[ri(rng, cols)] }
+      if (t.sym !== want.sym || t.col !== want.col) tiles.push(t)
+    }
+    const order = shuffled(rng, tiles)
+    const target = ri(rng, n)
+    order.splice(target, 0, want)
+    rounds.push({ tiles: order, target })
+  }
+  return { radius, cells, rounds, roundMs }
+}
+
+/** All three found: crit. Two: ok. Fewer (or out of time): miss. */
+export const spotQuality = (hits: number, finished: boolean): Quality =>
+  !finished ? 'miss' : hits >= SPOT_ROUNDS ? 'crit' : hits >= SPOT_ROUNDS - 1 ? 'ok' : 'miss'
+
+// ─── Count: how many of this emoji, or this colour, are on the board? ────────────
+/** What a round asks about: an emoji, a colour, or (★★★ only) both together. */
+export type CountAsk = { kind: 'sym'; sym: number } | { kind: 'col'; col: number } | { kind: 'both'; sym: number; col: number }
+export interface CountRound {
+  tiles: SpotTile[]
+  ask: CountAsk
+  answer: number
+  /** Four choices in ascending order, one of them the answer. */
+  options: number[]
+}
+export interface CountPuzzle {
+  radius: number
+  cells: { q: number; r: number }[]
+  rounds: CountRound[]
+  /** Milliseconds to answer each question. */
+  roundMs: number
+}
+
+export const COUNT_ROUNDS = 3
+export const COUNT_OPTIONS = 4
+
+const COUNT_SIZE: Record<Difficulty, { radius: number; syms: number; cols: number; min: number; max: number; step: number; roundMs: number }> = {
+  // ★ answers are spread two apart, so a rough count is enough.
+  1: { radius: 2, syms: 4, cols: 4, min: 3, max: 7, step: 2, roundMs: 9000 },
+  2: { radius: 3, syms: 5, cols: 5, min: 5, max: 10, step: 1, roundMs: 10000 },
+  3: { radius: 3, syms: 6, cols: 6, min: 5, max: 11, step: 1, roundMs: 9000 },
+}
+
+export const countMatches = (ask: CountAsk, t: SpotTile) =>
+  ask.kind === 'sym' ? t.sym === ask.sym : ask.kind === 'col' ? t.col === ask.col : t.sym === ask.sym && t.col === ask.col
+
+export function makeCount(seed: number, difficulty: Difficulty): CountPuzzle {
+  const rng = createRng(seed)
+  const { radius, syms, cols, min, max, step, roundMs } = COUNT_SIZE[difficulty]
+  const cells = hexCells(radius)
+  const n = cells.length
+  // One emoji question and one colour question; the third is either (or both together at ★★★).
+  const kinds: CountAsk['kind'][] = shuffled(rng, ['sym', 'col', difficulty === 3 ? 'both' : rng.next() < 0.5 ? 'sym' : 'col'])
+  const rounds: CountRound[] = kinds.map((kind) => {
+    const symPool = shuffled(rng, Array.from({ length: SPOT_SYMBOLS }, (_, i) => i)).slice(0, syms)
+    const colPool = shuffled(rng, Array.from({ length: SPOT_COLORS }, (_, i) => i)).slice(0, cols)
+    const ask: CountAsk =
+      kind === 'sym' ? { kind, sym: symPool[0] } : kind === 'col' ? { kind, col: colPool[0] } : { kind, sym: symPool[0], col: colPool[0] }
+    // Both-at-once questions have fewer matches but plenty of half-matching decoys.
+    const lo = kind === 'both' ? 3 : min
+    const hi = kind === 'both' ? 7 : max
+    const answer = lo + ri(rng, hi - lo + 1)
+    const tiles: SpotTile[] = []
+    for (let i = 0; i < answer; i++) tiles.push({ sym: symPool[0], col: colPool[0] })
+    if (kind === 'both') for (let i = 0; i < 6; i++) tiles.push(i % 2 ? { sym: symPool[0], col: colPool[1 + ri(rng, cols - 1)] } : { sym: symPool[1 + ri(rng, syms - 1)], col: colPool[0] })
+    while (tiles.length < n) {
+      const t = { sym: symPool[ri(rng, syms)], col: colPool[ri(rng, cols)] }
+      // Matching tiles of the asked emoji or colour come in any of the other colours or emoji.
+      if (kind === 'sym' && t.sym === symPool[0] && tiles.length >= answer) t.sym = symPool[1 + ri(rng, syms - 1)]
+      if (kind === 'col' && t.col === colPool[0]) t.col = colPool[1 + ri(rng, cols - 1)]
+      if (kind === 'both' && t.sym === symPool[0] && t.col === colPool[0]) continue
+      tiles.push(t)
+    }
+    // Spread the asked emoji's matches across colours (and the colour's across emoji), so they don't all look alike.
+    if (kind === 'sym') for (let i = 0; i < answer; i++) tiles[i] = { sym: symPool[0], col: colPool[ri(rng, cols)] }
+    if (kind === 'col') for (let i = 0; i < answer; i++) tiles[i] = { sym: symPool[ri(rng, syms)], col: colPool[0] }
+    // Four choices around the answer, `step` apart, never below 1.
+    const below = Math.min(ri(rng, COUNT_OPTIONS), Math.floor((answer - 1) / step))
+    const options = Array.from({ length: COUNT_OPTIONS }, (_, k) => answer + (k - below) * step)
+    return { tiles: shuffled(rng, tiles), ask, answer, options }
+  })
+  return { radius, cells, rounds, roundMs }
+}
+
+/** Which two wrong choices a hint rules out: the ones furthest from the answer. */
+export const countHintOut = (r: CountRound) =>
+  r.options
+    .filter((o) => o !== r.answer)
+    .sort((a, b) => Math.abs(b - r.answer) - Math.abs(a - r.answer))
+    .slice(0, 2)
+
+/** All three right: crit. Two: ok. Fewer (or out of time): miss. */
+export const countQuality = (right: number, finished: boolean): Quality =>
+  !finished ? 'miss' : right >= COUNT_ROUNDS ? 'crit' : right >= COUNT_ROUNDS - 1 ? 'ok' : 'miss'
 
 // ─── Computer captains ─────────────────────────────────────────────────────────
 /** Typical results by difficulty for an average player: [crit, ok] (the rest miss). */

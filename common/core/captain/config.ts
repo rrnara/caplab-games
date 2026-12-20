@@ -230,7 +230,7 @@ export const CARDS: Record<string, CardDef> = Object.fromEntries(
     card({ id: 'brace', name: 'Brace', emoji: '🙅', kind: 'shield', tier: 'basic', puzzle: 'flags', power: 1, text: 'Hold on tight.', cost: 0 }),
     card({ id: 'reinforced', name: 'Reinforced Hull', emoji: '🪵', kind: 'shield', tier: 'common', puzzle: 'pairs', power: 3, text: 'Flat damage reduction.', cost: 80 }),
     card({ id: 'evasive', name: 'Evasive Maneuver', emoji: '🌀', kind: 'shield', tier: 'rare', puzzle: 'reef', power: 3, dodge: true, text: 'Nail it to dodge everything. Fumble it and block nothing.', cost: 140 }),
-    card({ id: 'returnFire', name: 'Return Fire', emoji: '↩️', kind: 'shield', tier: 'rare', puzzle: 'gunner', power: 2, reflect: 3, text: 'Blocks 2 and fires 3 back.', cost: 150 }),
+    card({ id: 'returnFire', name: 'Return Fire', emoji: '↩️', kind: 'shield', tier: 'rare', puzzle: 'spot', power: 2, reflect: 3, text: 'Blocks 2 and fires 3 back.', cost: 150 }),
     card({ id: 'iron', name: 'Iron Plating', emoji: '🛡️', kind: 'shield', tier: 'legendary', puzzle: 'pairs', power: 6, text: 'Shrugs off almost anything.', cost: 230 }),
   ].map((c) => [c.id, c]),
 )
@@ -247,6 +247,8 @@ export const PUZZLE_NAMES: Record<PuzzleKind, { name: string; emoji: string; how
   flags: { name: 'Signal Flags', emoji: '🚩', how: 'Watch the lookout’s flags, then repeat them in order.' },
   gunner: { name: 'Gunner’s Eye', emoji: '🎯', how: 'Tap FIRE as the swinging sight crosses the target. Three shots.' },
   pairs: { name: 'Spyglass Pairs', emoji: '🔭', how: 'Turn over two cards at a time. Find every matching pair.' },
+  spot: { name: 'Lookout', emoji: '🔍', how: 'Find the one crate with this mark on this colour. Three rounds, a few seconds each.' },
+  count: { name: 'Cargo Tally', emoji: '🧮', how: 'How many crates of this mark, or this colour? Pick the right count. Three rounds.' },
 }
 
 export const GOODS: { goods: string; emoji: string; mult: number }[] = [
@@ -311,6 +313,14 @@ export const SEA_EVENTS: SeaEvent[] = [
   {
     id: 'flotsam', emoji: '🧳', title: 'Scattered flotsam', text: 'Match the floating chests to their keys before they sink.', kind: 'challenge',
     puzzle: 'pairs', difficulty: 2, reward: { crit: 130, ok: 60, missHull: 0 }, calm: 2, rough: 1,
+  },
+  {
+    id: 'smugglers', emoji: '🔍', title: 'Smugglers’ convoy', text: 'Spot the marked crates in the convoy and the harbour pays a bounty.', kind: 'challenge',
+    puzzle: 'spot', difficulty: 2, reward: { crit: 140, ok: 65, missHull: 0 }, calm: 2, rough: 1,
+  },
+  {
+    id: 'tally', emoji: '🧮', title: 'Harbour tally', text: 'The harbourmaster needs a quick count of a merchant’s hold. Count true and they pay a finder’s fee.', kind: 'challenge',
+    puzzle: 'count', difficulty: 2, reward: { crit: 130, ok: 60, missHull: 0 }, calm: 2, rough: 1,
   },
 ]
 
