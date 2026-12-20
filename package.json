@@ -7,7 +7,8 @@
     "sim:capital": "tsx common/scripts/capital-sim.ts",
     "sim:captain": "tsx common/scripts/captain-bots.ts",
     "sim:capture": "tsx common/scripts/capture-bots.ts",
-    "sim:captive": "tsx common/scripts/captive-bots.ts"
+    "sim:captive": "tsx common/scripts/captive-bots.ts",
+    "sim:capybara": "tsx common/scripts/capybara-pacing.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.1",

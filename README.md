@@ -4,7 +4,7 @@ Phone games: **Capital**, **Captain**, **Captive** and **Capture**, plus **Capab
 
 ## Layout
 
-- `capital/`, `captain/`, `captive/`, `capture/`, `capable/` — one Expo app per game, each published separately. Capable is offline-only and needs no Firebase.
+- `capital/`, `captain/`, `captive/`, `capture/`, `capable/`, `capybara/` — one Expo app per game, each published separately. Capable and Capybara are offline-only and need no Firebase.
 - `common/` — code and assets shared by the apps (see `common/README.md`). Each app links it as `src/common`.
 - `functions/` — Cloud Functions for online multiplayer later. The games are offline-first.
 
@@ -29,6 +29,7 @@ npm run sim:capital           # Capital balance simulation
 npm run sim:captain           # Captain balance simulation (bot win rates, raids per game)
 npm run sim:capture -- 300 3  # Capture balance simulation (games, rulers[, realm]): endings, seat and persona win rates
 npm run sim:captive -- 200 4  # Captive balance simulation (games, players[, district]): catches per night, how readable bots are, win rates
+npm run sim:capybara -- 20    # Capybara pacing check (seeds): when friends and new areas arrive for eager, casual and once-a-day players
 npx tsx common/scripts/goal-bots.ts  # how long each game goal plays (Captain and Capital)
 cd functions && npm install && npm run build
 firebase emulators:start   # auth, functions, firestore, database
