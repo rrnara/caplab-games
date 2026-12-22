@@ -1,10 +1,10 @@
 # CapGames
 
-Phone games: **Capital**, **Captain**, **Captive** and **Capture**, plus **Capable**, a solo puzzle app. Design docs are in [`docs/concepts/`](docs/concepts/); the shared puzzles are listed in [`docs/puzzles.md`](docs/puzzles.md).
+Phone games: **Capital**, **Captain**, **Captive** and **Capture**, plus three solo, offline games: **Capable** (daily puzzles), **Capybara** (a cozy pond) and **Capacity** (pipe-and-valve puzzles). Design docs are in [`docs/concepts/`](docs/concepts/); the shared puzzles are listed in [`docs/puzzles.md`](docs/puzzles.md).
 
 ## Layout
 
-- `capital/`, `captain/`, `captive/`, `capture/`, `capable/`, `capybara/` — one Expo app per game, each published separately. Capable and Capybara are offline-only and need no Firebase.
+- `capital/`, `captain/`, `captive/`, `capture/`, `capable/`, `capybara/`, `capacity/` — one Expo app per game, each published separately. Capable, Capybara and Capacity are offline-only and need no Firebase.
 - `common/` — code and assets shared by the apps (see `common/README.md`). Each app links it as `src/common`.
 - `functions/` — Cloud Functions for online multiplayer later. The games are offline-first.
 
