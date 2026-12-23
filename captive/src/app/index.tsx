@@ -9,6 +9,7 @@ import { DistrictPicker } from 'src/components/DistrictPicker'
 import { districtOf, humans, startGame, TABLE } from 'src/game/start'
 import { loadGame, loadPrefs, loadStats, savePrefs, todayKey, type SavedGame, type Stats } from 'src/game/storage'
 import { colors } from 'src/theme'
+import { AdSlot } from 'src/common/ui/AdSlot'
 
 const LENGTHS = [
   { rounds: 3, label: 'Short' },
@@ -46,6 +47,7 @@ export default function Home() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      <AdSlot app="captive" tone="dark" />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.hero}>
           <Animated.View entering={ZoomIn.springify().damping(14)}>

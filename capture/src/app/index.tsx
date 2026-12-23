@@ -11,6 +11,7 @@ import { GUIDE_VERSION } from 'src/game/guide'
 import { humans, realmOf, startGame } from 'src/game/start'
 import { loadGame, loadPrefs, loadStats, savePrefs, todayKey, type SavedGame, type Stats } from 'src/game/storage'
 import { colors } from 'src/theme'
+import { AdSlot } from 'src/common/ui/AdSlot'
 
 export default function Home() {
   const [saved, setSaved] = useState<SavedGame | null>(null)
@@ -43,6 +44,7 @@ export default function Home() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      <AdSlot app="capture" tone="dark" />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.hero}>
           <Animated.View entering={ZoomIn.springify().damping(14)}>

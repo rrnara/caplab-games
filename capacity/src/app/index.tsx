@@ -7,6 +7,7 @@ import { CHAPTERS, levelsIn, VESSEL_CHAPTERS, vesselLevelsIn } from 'src/common/
 import { Button, Card, Stars } from 'src/components/ui'
 import { ALL_LEVELS, chapterOpen, chapterStars, levelOpen, levelRoute, todayKey, totalStars, useProgress } from 'src/game/progress'
 import { CHAPTER_LOOK, colors, VESSEL_LOOK } from 'src/theme'
+import { AdSlot } from 'src/common/ui/AdSlot'
 
 /** Every chapter as the home screen shows it: pipes first, then jugs and locks. */
 const ALL_CHAPTERS = [
@@ -35,6 +36,7 @@ export default function Home() {
 
   return (
     <SafeAreaView style={styles.page} edges={['top']}>
+      <AdSlot app="capacity" />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.hero}>
           <Image source={require('../../assets/logo.png')} style={styles.logo} />

@@ -6,6 +6,7 @@ import { BoardPicker } from 'src/components/BoardPicker'
 import { Button } from 'src/components/ui'
 import { MIN_PLAYERS, startGame } from 'src/game/start'
 import { colors, playerColors } from 'src/theme'
+import { AdSlot } from 'src/common/ui/AdSlot'
 
 export default function Setup() {
   const [count, setCount] = useState(2)
@@ -19,6 +20,7 @@ export default function Setup() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      <AdSlot app="capital" tone="dark" />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>Pass & Play</Text>
         <Text style={styles.sub}>Take turns on one phone. Highest net worth after 5 laps wins.</Text>

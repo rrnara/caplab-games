@@ -6,6 +6,7 @@ import { DistrictPicker } from 'src/components/DistrictPicker'
 import { Button } from 'src/components/ui'
 import { startGame, TABLE } from 'src/game/start'
 import { colors, playerColors } from 'src/theme'
+import { AdSlot } from 'src/common/ui/AdSlot'
 
 export default function Setup() {
   const [names, setNames] = useState(['Player 1', 'Player 2'])
@@ -16,6 +17,7 @@ export default function Setup() {
   }
   return (
     <SafeAreaView style={styles.safe}>
+      <AdSlot app="captive" tone="dark" />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>Pass & Play</Text>
         <Text style={styles.hint}>Take turns on this phone; the screen hides your secret between turns. Computer players fill the empty seats (4 at the table).</Text>

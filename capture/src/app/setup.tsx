@@ -6,6 +6,7 @@ import { RealmPicker } from 'src/components/RealmPicker'
 import { Button } from 'src/components/ui'
 import { startGame } from 'src/game/start'
 import { colors, playerColors } from 'src/theme'
+import { AdSlot } from 'src/common/ui/AdSlot'
 
 export default function Setup() {
   const [names, setNames] = useState(['Ruler 1', 'Ruler 2'])
@@ -16,6 +17,7 @@ export default function Setup() {
   }
   return (
     <SafeAreaView style={styles.safe}>
+      <AdSlot app="capture" tone="dark" />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>Pass & Play</Text>
         <Text style={styles.hint}>Take turns on this phone. With fewer than 3 people, a rival ruler joins.</Text>

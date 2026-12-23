@@ -7,6 +7,7 @@ import type { SpeciesId } from 'src/common/core/capybara'
 import { colors } from 'src/theme'
 import { Capybara } from './Critters'
 import { Accessory, Guest } from './Guests'
+import { AdSlot } from 'src/common/ui/AdSlot'
 
 /** A full page with a title and a close button back to the pond. */
 export function Page({ title, emoji, children, scroll = true }: { title: string; emoji: string; children: ReactNode; scroll?: boolean }) {
@@ -14,6 +15,7 @@ export function Page({ title, emoji, children, scroll = true }: { title: string;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'))
   return (
     <View style={{ flex: 1, backgroundColor: colors.page, paddingTop: insets.top }}>
+      <AdSlot app="capybara" />
       <View style={styles.header}>
         <Text style={styles.title}>
           {emoji} {title}

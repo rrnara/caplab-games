@@ -8,6 +8,7 @@ import { QUALITY_LABEL } from 'src/common/ui/puzzles/PuzzleHost'
 import { Button, Card } from 'src/components/ui'
 import { loadDailyRun, loadPrefs, loadSeenQuiz, loadProfile, todayKey, type DailyRun } from 'src/game/storage'
 import { CAP_STYLE, colors } from 'src/theme'
+import { AdSlot } from 'src/common/ui/AdSlot'
 
 export default function Home() {
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -33,6 +34,7 @@ export default function Home() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      <AdSlot app="capable" tone="dark" />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.hero}>
           <Animated.View entering={ZoomIn.springify().damping(14)}>
