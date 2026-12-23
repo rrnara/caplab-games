@@ -220,3 +220,38 @@ test('streaks: consecutive days count, one missed day a week is forgiven, two ar
   assert.equal(currentStreak(p, '2026-12-20'), 1)
   assert.equal(currentStreak(p, '2026-12-23'), 0)
 })
+
+test('rangoli: mirror blanks can be worked out, flaws differ in one slice, kolams and petals have one answer', async () => {
+  const r = await import('./rangoli')
+  for (const d of [1, 2, 3] as const)
+    for (let s = 1; s <= 25; s++) {
+      const m = r.makeMirror(s, d)
+      for (let i = 0; i < m.n * m.n; i++) for (const j of r.mirrorOrbit(m.n, m.sym, i)) assert.equal(m.cells[j], m.cells[i])
+      for (const b of m.blanks) {
+        assert.ok(m.cells[b] > 0)
+        assert.ok(r.mirrorOrbit(m.n, m.sym, b).some((j) => j !== b && !m.blanks.includes(j)), 'a partner shows')
+      }
+
+      for (const f of r.makeFlaw(s, d)) {
+        assert.ok(f.odd >= 0 && f.odd < f.sectors)
+        assert.notDeepEqual(f.oddMotif, f.motif)
+      }
+
+      const k = r.makeKolam(s, d)
+      assert.equal(new Set(k.edges.map(([a, b]) => r.kolamEdgeKey(a, b))).size, k.edges.length, 'no line twice')
+      assert.ok(r.kolamCanFinish(k, new Set(), k.trail[0]))
+      const drawn = new Set<string>()
+      let at: number | null = r.kolamHint(k, drawn, null)
+      for (let n = 0; n < k.edges.length; n++) {
+        const to = r.kolamHint(k, drawn, at)!
+        assert.notEqual(to, null)
+        drawn.add(r.kolamEdgeKey(at!, to))
+        at = to
+      }
+
+      const p = r.makePetals(s, d)
+      for (const [a, b] of p.touches) assert.notEqual(p.answer[a], p.answer[b])
+      const fixed = p.answer.map((c, i) => (p.given.includes(i) ? c : null))
+      assert.equal(r.countColourings(p.petals.length, p.touches, p.colors, fixed), 1, 'one answer')
+    }
+})

@@ -20,6 +20,10 @@ export const PUZZLE_INFO: Record<CapKind, { name: string; emoji: string; how: st
   gunner: { name: 'Perfect Timing', emoji: '⏱️', how: 'Tap STOP as the marker crosses the zone. Three tries.' },
   pairs: { name: 'Twin Tiles', emoji: '🃏', how: 'Turn over two tiles at a time. Match every pair.' },
   spot: { name: 'Spot It', emoji: '👁️', how: 'Find the one tile with this emoji on this colour. Three rounds, a few seconds each.' },
+  mirror: { name: 'Mirror Rangoli', emoji: '🪞', how: 'The pattern is symmetric. Pick a colour and fill each blank so both sides match.' },
+  flaw: { name: 'Find the Flaw', emoji: '🔍', how: 'Every slice of the rangoli matches but one. Tap the odd slice. Three rounds.' },
+  kolam: { name: 'One-Line Kolam', emoji: '➰', how: 'Trace every line in one stroke: drag or tap dot to dot. No line twice.' },
+  petals: { name: 'Petal Colours', emoji: '🌸', how: 'Colour every petal so no two touching petals match. There is only one way.' },
   count: { name: 'Quick Count', emoji: '🔢', how: 'How many of this emoji, or this colour, are on the board? Pick the right number. Three rounds.' },
 }
 

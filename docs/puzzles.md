@@ -229,22 +229,27 @@ Full design rationale, and the other options considered before landing on traps,
 
 ## In Capable
 
-Capable is a solo puzzle app (see [Capable](concepts/capable_game_design.md)). It uses the seven shared puzzles under its own names, and adds ten of its own, defined in `common/core/capable/puzzles.ts` and shown with `capable/src/components/puzzles/`.
+Capable is a solo puzzle app (see [Capable](concepts/capable_game_design.md)). It uses the seven shared puzzles under its own names, and adds fourteen of its own, defined in `common/core/capable/puzzles.ts` and `rangoli.ts`, and shown with `capable/src/components/puzzles/`.
 
 | Capability | Puzzles |
 |---|---|
 | 🔢 Numbers | 🎯 Hit the Target, 🫧 Gut Check, 🔢 Quick Count *(Cargo Tally)* |
 | 🔤 Words | 🔀 Jumble Rush, 🙃 One Odd Word |
 | 📚 Knowledge | ⚡ Speed Round, 📶 Put It in Order |
-| 🧩 Logic | 🔮 What's Next, 💡 Switch It Off, 🔌 Connect the Path *(Light the Fuse)*, 🧊 Slide Home *(Reef Run)* |
-| 👁️ Vision | 🔄 Match the Turn, ⏱️ Perfect Timing *(Gunner's Eye)*, 👁️ Spot It *(Lookout)* |
+| 🧩 Logic | 🔮 What's Next, 💡 Switch It Off, 🔌 Connect the Path *(Light the Fuse)*, 🧊 Slide Home *(Reef Run)*, ➰ One-Line Kolam, 🌸 Petal Colours |
+| 👁️ Vision | 🔄 Match the Turn, ⏱️ Perfect Timing *(Gunner's Eye)*, 👁️ Spot It *(Lookout)*, 🪞 Mirror Rangoli, 🔍 Find the Flaw |
 | 🧠 Memory | 🔳 Grid Recall, 🔁 Echo *(Signal Flags, as colour tiles)*, 🃏 Twin Tiles *(Spyglass Pairs)* |
 
 - **Hints** are free (up to 3), but any hint caps the puzzle at ✅ Solid.
 - **Grading:**
   - Capable's own puzzles give 🌟 for no mistakes under the critical time.
-  - ✅ allows one mistake; Grid Recall, Put It in Order and Jumble Rush allow two.
+  - ✅ allows one mistake; Grid Recall, Put It in Order, Jumble Rush, Mirror Rangoli and Petal Colours allow two.
 - **Difficulty** follows the Capability's level: ★ to level 2, ★★ to level 6, ★★★ after.
+- **Rangoli puzzles** (`rangoli.ts`):
+  - 🪞 Mirror Rangoli: fill the blanks of a symmetric pattern (mirrored left to right, then also top to bottom, then also across both diagonals).
+  - 🔍 Find the Flaw: one slice of a radial pattern differs; three rounds, and hints narrow it down.
+  - ➰ One-Line Kolam: trace every line in one stroke. Getting stuck with lines left is a mistake.
+  - 🌸 Petal Colours: four colours, no two touching petals alike, with exactly one answer.
 - **Content:** Words and Knowledge draw on `common/core/capable/content.ts`: a word bank, quiz questions and ordered sets. Keep new facts stable and well established.
 
 ## Adding a puzzle

@@ -9,7 +9,7 @@ export type Capability = 'numbers' | 'words' | 'knowledge' | 'logic' | 'vision' 
 export const CAPABILITIES: Capability[] = ['numbers', 'words', 'knowledge', 'logic', 'vision', 'memory']
 
 /** Puzzles built for Capable. */
-export type OwnKind = 'target' | 'estimate' | 'jumble' | 'oddword' | 'quiz' | 'order' | 'sequence' | 'lights' | 'turn' | 'grid'
+export type OwnKind = 'target' | 'estimate' | 'jumble' | 'oddword' | 'quiz' | 'order' | 'sequence' | 'lights' | 'turn' | 'grid' | 'mirror' | 'flaw' | 'kolam' | 'petals'
 export type CapKind = OwnKind | PuzzleKind
 
 /** Which puzzles train each Capability. Each puzzle counts toward exactly one. */
@@ -17,8 +17,8 @@ export const CAPABILITY_KINDS: Record<Capability, CapKind[]> = {
   numbers: ['target', 'estimate', 'count'],
   words: ['jumble', 'oddword'],
   knowledge: ['quiz', 'order'],
-  logic: ['sequence', 'lights', 'fuse', 'reef'],
-  vision: ['turn', 'gunner', 'spot'],
+  logic: ['sequence', 'lights', 'fuse', 'reef', 'kolam', 'petals'],
+  vision: ['turn', 'gunner', 'spot', 'mirror', 'flaw'],
   memory: ['grid', 'flags', 'pairs'],
 }
 
@@ -39,6 +39,10 @@ export const OWN_TIMES: Record<OwnKind, Record<Difficulty, { limit: number; crit
   lights: { 1: { limit: 45, crit: 15 }, 2: { limit: 60, crit: 25 }, 3: { limit: 90, crit: 40 } },
   turn: { 1: { limit: 40, crit: 18 }, 2: { limit: 50, crit: 24 }, 3: { limit: 60, crit: 30 } },
   grid: { 1: { limit: 30, crit: 12 }, 2: { limit: 35, crit: 15 }, 3: { limit: 40, crit: 18 } },
+  mirror: { 1: { limit: 40, crit: 18 }, 2: { limit: 50, crit: 25 }, 3: { limit: 60, crit: 32 } },
+  flaw: { 1: { limit: 30, crit: 12 }, 2: { limit: 35, crit: 16 }, 3: { limit: 45, crit: 22 } },
+  kolam: { 1: { limit: 45, crit: 15 }, 2: { limit: 60, crit: 25 }, 3: { limit: 80, crit: 38 } },
+  petals: { 1: { limit: 45, crit: 20 }, 2: { limit: 60, crit: 30 }, 3: { limit: 100, crit: 55 } },
 }
 
 /**

@@ -13,6 +13,7 @@ import { GridView } from './GridView'
 import { JumbleView } from './JumbleView'
 import { LightsView } from './LightsView'
 import { OrderView } from './OrderView'
+import { FlawView, KolamView, MirrorView, PetalsView } from './RangoliViews'
 import { TargetView } from './TargetView'
 
 export interface OwnFinish {
@@ -34,12 +35,14 @@ export interface OwnViewProps {
 }
 
 /** Mistakes still allowed for a Solid. */
-const OK_MISTAKES: Partial<Record<OwnKind, number>> = { grid: 2, order: 2, jumble: 2 }
+const OK_MISTAKES: Partial<Record<OwnKind, number>> = { grid: 2, order: 2, jumble: 2, mirror: 2, petals: 2 }
 
 const CRIT_TEXT: Partial<Record<OwnKind, string>> = {
   lights: 'Fewest taps',
   grid: 'No wrong taps',
   target: 'Hit it',
+  kolam: 'Never stuck',
+  petals: 'No clashes',
 }
 
 interface Props {
@@ -142,6 +145,14 @@ export function OwnHost({ kind, difficulty, seed, size, onDone }: Props) {
           <LightsView {...view} />
         ) : kind === 'grid' ? (
           <GridView {...view} />
+        ) : kind === 'mirror' ? (
+          <MirrorView {...view} />
+        ) : kind === 'flaw' ? (
+          <FlawView {...view} />
+        ) : kind === 'kolam' ? (
+          <KolamView {...view} />
+        ) : kind === 'petals' ? (
+          <PetalsView {...view} />
         ) : (
           <ChoicePuzzle kind={kind} {...view} />
         )}
